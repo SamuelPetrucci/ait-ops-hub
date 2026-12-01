@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { getNextFreeSlot } from "@/app/actions/mutations";
 import { BufferRefresh } from "@/components/buffer-refresh";
 import { ContentPiece } from "@/components/content-piece";
+import { EgressNote } from "@/components/egress-note";
+import { isQuotaError, QuotaBlock } from "@/components/quota-block";
 import { SiteLink } from "@/components/site-link";
 import { TopTrends } from "@/components/top-trends";
 import { requireOwner } from "@/lib/auth";
@@ -70,6 +72,7 @@ export default async function OverviewPage() {
   ]);
 
   for (const result of [followUps, moving, posted, upcoming, liveTrends]) {
+    if (isQuotaError(result.error?.message)) return <QuotaBlock />;
     if (result.error) throw new Error(result.error.message);
   }
 
@@ -102,6 +105,7 @@ export default async function OverviewPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
+      <EgressNote />
       <header className="panel relative overflow-hidden rounded-3xl px-5 py-6 ring-1 ring-ink/10 md:px-7 md:py-8">
         <div className="mesh" aria-hidden>
           <span />

@@ -1,6 +1,7 @@
 import "server-only";
-import { createAdmin } from "@/lib/supabase/admin";
 import { nyToday } from "@/lib/format";
+import { isQuotaError } from "@/lib/quota";
+import { createAdmin } from "@/lib/supabase/admin";
 
 const BUFFER_API = "https://api.buffer.com";
 /** Matches VD-REACT-09 / SC-005 in video URLs; underscore after the code is fine (no trailing \\b). */
@@ -467,7 +468,19 @@ export async function readBufferTotals(): Promise<BufferTotals> {
     .order("synced_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (!isQuotaError(error.message)) throw new Error(error.message);
+    return {
+      postCount: 0,
+      views: 0,
+      reactions: 0,
+      comments: 0,
+      engagementRate: 0,
+      metricsUpdatedAt: null,
+      syncedAt: null,
+      configured: bufferConfigured(),
+    };
+  }
   if (!data) {
     return {
       postCount: 0,

@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { reviewContent } from "@/app/actions/mutations";
 import { ContentStatusSelect } from "@/components/content-controls";
+import { VideoPreview } from "@/components/video-preview";
 import { Button } from "@/components/ui/button";
+import { isQuotaError, QuotaBlock } from "@/components/quota-block";
 import { requireOwner } from "@/lib/auth";
 import { resolveVideoUrl, scriptParts } from "@/lib/content";
+import { playbackUrl } from "@/lib/media-url";
 import { formatWhen } from "@/lib/format";
 
 export const metadata = { title: "Approvals" };
@@ -16,19 +19,33 @@ type QueueRow = {
   script_json: unknown;
   caption: string | null;
   video_url: string | null;
+  thumbnail_url?: string | null;
   storage_path: string | null;
   scheduled_at: string | null;
   created_at: string | null;
 };
 
-export default async function ApprovalsPage() {
-  const { supabase } = await requireOwner();
-  const { data, error } = await supabase
-    .from("content_queue")
-    .select("id, content_id, title, status, script_json, caption, video_url, storage_path, scheduled_at, created_at")
-    .eq("status", "in_review")
-    .order("created_at", { ascending: false });
+const PAGE_SIZE = 12;
 
+export default async function ApprovalsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const params = await searchParams;
+  const page = Math.max(1, Number(params.page) || 1);
+  const from = (page - 1) * PAGE_SIZE;
+  const { supabase } = await requireOwner();
+  const { data, error, count } = await supabase
+    .from("content_queue")
+    .select("id, content_id, title, status, script_json, caption, video_url, storage_path, scheduled_at, created_at", {
+      count: "exact",
+    })
+    .eq("status", "in_review")
+    .order("created_at", { ascending: false })
+    .range(from, from + PAGE_SIZE - 1);
+
+  if (isQuotaError(error?.message)) return <QuotaBlock />;
   if (error) throw new Error(error.message);
 
   const rows = (data ?? []) as QueueRow[];
@@ -48,7 +65,8 @@ export default async function ApprovalsPage() {
         <p className="text-[11px] tracking-[0.16em] text-muted-foreground uppercase">Review</p>
         <h1 className="mt-1 text-2xl font-medium tracking-tight sm:text-3xl">Approvals</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Review clips before they go live. Approve to move to approved, or reject to skip.
+          Review clips before they go live. Approve to move to approved, or reject to skip. Rows without a{" "}
+          <code className="text-xs">video_url</code> are waiting on Grok’s upload to this Pro project.
         </p>
       </header>
 
@@ -77,12 +95,29 @@ export default async function ApprovalsPage() {
                 hook={script.hook}
                 caption={script.caption}
                 videoUrl={row.resolvedVideoUrl}
+                posterUrl={playbackUrl(row.thumbnail_url)}
                 scheduledAt={row.scheduled_at}
               />
             );
           })}
         </div>
       )}
+      {(count || 0) > PAGE_SIZE ? (
+        <div className="flex justify-between text-sm">
+          {page > 1 ? (
+            <Link href={page === 2 ? "/approvals" : `/approvals?page=${page - 1}`} className="hover:underline">
+              Previous
+            </Link>
+          ) : (
+            <span />
+          )}
+          {from + PAGE_SIZE < (count || 0) ? (
+            <Link href={`/approvals?page=${page + 1}`} className="hover:underline">
+              Next
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -95,6 +130,7 @@ function ApprovalCard({
   hook,
   caption,
   videoUrl,
+  posterUrl,
   scheduledAt,
 }: {
   id: string;
@@ -104,26 +140,12 @@ function ApprovalCard({
   hook: string;
   caption: string;
   videoUrl: string | null;
+  posterUrl?: string | null;
   scheduledAt: string | null;
 }) {
   return (
     <article className="overflow-hidden rounded-2xl bg-card ring-1 ring-foreground/10">
-      <div className="bg-black">
-        {videoUrl ? (
-          <video
-            key={videoUrl}
-            src={videoUrl}
-            controls
-            playsInline
-            preload="metadata"
-            className="aspect-video w-full bg-black"
-          />
-        ) : (
-          <div className="flex aspect-video items-center justify-center px-6 text-sm text-white/60">
-            No video yet
-          </div>
-        )}
-      </div>
+      <VideoPreview src={videoUrl} poster={posterUrl} className="aspect-video w-full bg-black" />
 
       <div className="flex flex-col gap-4 p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">

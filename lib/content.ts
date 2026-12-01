@@ -1,4 +1,5 @@
 import "server-only";
+import { publicSocialVideoUrl, rewriteStorageHost } from "@/lib/media-url";
 import { createAdmin } from "@/lib/supabase/admin";
 
 const URL_RE = /https?:\/\/[^\s)\]>"']+/gi;
@@ -34,7 +35,7 @@ export async function resolveVideoUrl(input: VideoUrlInput): Promise<string | nu
   const { video_url, storage_path } = input;
 
   if (video_url?.startsWith("http://") || video_url?.startsWith("https://")) {
-    return video_url;
+    return rewriteStorageHost(video_url);
   }
 
   if (video_url?.startsWith(STORAGE_PREFIX)) {
@@ -43,11 +44,15 @@ export async function resolveVideoUrl(input: VideoUrlInput): Promise<string | nu
     if (slashIndex === -1) return null;
     const bucket = path.slice(0, slashIndex);
     const objectPath = path.slice(slashIndex + 1);
+    if (bucket === "social-videos") return publicSocialVideoUrl(objectPath);
     return createSignedUrl(bucket, objectPath);
   }
 
-  // local: paths are not browser-reachable — still try storage_path / signed URLs.
+  // Prefer the public social-videos URL on Pro; fall back to a signed viral-digests URL.
   if (storage_path) {
+    const cleaned = storage_path.replace(/^social-videos\//, "");
+    const publicUrl = publicSocialVideoUrl(cleaned);
+    if (publicUrl) return publicUrl;
     return createSignedUrl(DEFAULT_BUCKET, storage_path);
   }
 

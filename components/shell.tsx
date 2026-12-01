@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions/mutations";
 import { CommandPalette } from "@/components/command-palette";
-import { RealtimeRefresh } from "@/components/realtime";
+import { RefreshButton } from "@/components/refresh-button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,7 +36,6 @@ export function Shell({
 
   return (
     <div className="ait-grid relative min-h-screen overflow-x-hidden">
-      <RealtimeRefresh />
       <header className="sticky top-0 z-30 border-b border-ink/10 bg-paper/80 backdrop-blur-xl">
         <div className="relative mx-auto flex w-full max-w-7xl items-center gap-2 px-3 py-3 sm:gap-3 md:px-5">
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
@@ -103,6 +102,7 @@ export function Shell({
             <CommandPalette variant="bar" />
           </div>
           <div className="ml-auto flex items-center gap-2 sm:ml-0">
+            <RefreshButton />
             <div className="sm:hidden">
               <CommandPalette variant="icon" />
             </div>

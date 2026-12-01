@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { isQuotaError, QuotaBlock } from "@/components/quota-block";
 import { requireOwner } from "@/lib/auth";
 import { DEAL_COLUMNS } from "@/lib/constants";
 import { formatWhen, labelize, money, siteUrl } from "@/lib/format";
@@ -40,26 +41,59 @@ export default async function CompanyPage({
   if (!UUID.test(id)) notFound();
   const { supabase } = await requireOwner();
 
-  const { data: company, error } = await supabase.from("prospects").select("*").eq("id", id).maybeSingle();
+  const { data: company, error } = await supabase
+    .from("prospects")
+    .select(
+      "id, company, stage, industry, city, region, website, contact, proposed_service, lead_score, deal_owner, primary_opportunity, outreach_angle, notes, next_follow_up_due",
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (isQuotaError(error?.message)) return <QuotaBlock />;
   if (error) throw new Error(error.message);
   if (!company) notFound();
 
   const [contacts, deals, outreach, tasks, approvals, agents, activities] = await Promise.all([
-    supabase.from("contacts").select("*").eq("prospect_id", id).order("is_primary", { ascending: false }),
-    supabase.from("deals").select("*").eq("prospect_id", id).order("updated_at", { ascending: false }),
-    supabase.from("outreach_messages").select("*").eq("prospect_id", id).order("created_at", { ascending: false }),
-    supabase.from("tasks").select("*").eq("prospect_id", id).order("created_at", { ascending: false }),
-    supabase.from("approvals").select("*").eq("related_prospect_id", id).order("created_at", { ascending: false }),
-    supabase.from("agents").select("name").order("name"),
+    supabase
+      .from("contacts")
+      .select("id, name, title, email, phone, notes, is_primary")
+      .eq("prospect_id", id)
+      .order("is_primary", { ascending: false })
+      .limit(30),
+    supabase
+      .from("deals")
+      .select("id, service, status, value, probability, expected_close")
+      .eq("prospect_id", id)
+      .order("updated_at", { ascending: false })
+      .limit(30),
+    supabase
+      .from("outreach_messages")
+      .select("id, subject, status, channel, body, review_notes, sent_at, created_at, approved_by")
+      .eq("prospect_id", id)
+      .order("created_at", { ascending: false })
+      .limit(40),
+    supabase
+      .from("tasks")
+      .select("id, title, assigned_agent, status, due_date, created_at")
+      .eq("prospect_id", id)
+      .order("created_at", { ascending: false })
+      .limit(40),
+    supabase
+      .from("approvals")
+      .select("id, title, review_notes, reviewed_at, created_at, approved_by, requested_by")
+      .eq("related_prospect_id", id)
+      .order("created_at", { ascending: false })
+      .limit(20),
+    supabase.from("agents").select("name").eq("status", "active").order("name").limit(50),
     supabase
       .from("activities")
-      .select("*")
+      .select("id, created_at, action, details, actor")
       .eq("entity_type", "prospect")
       .eq("entity_id", id)
       .order("created_at", { ascending: false })
       .limit(40),
   ]);
   for (const result of [contacts, deals, outreach, tasks, approvals, agents, activities]) {
+    if (isQuotaError(result.error?.message)) return <QuotaBlock />;
     if (result.error) throw new Error(result.error.message);
   }
 
@@ -67,7 +101,7 @@ export default async function CompanyPage({
   const dealActivities = dealIds.length
     ? await supabase
         .from("activities")
-        .select("*")
+        .select("id, created_at, action, details, actor")
         .eq("entity_type", "deal")
         .in("entity_id", dealIds)
         .order("created_at", { ascending: false })
@@ -94,7 +128,7 @@ export default async function CompanyPage({
       at: row.reviewed_at || row.created_at,
       kind: "Approval",
       title: row.title,
-      body: row.review_notes || row.notes || "",
+      body: row.review_notes || "",
       actor: row.approved_by || row.requested_by || "Samuel",
     })),
     ...(activities.data ?? []).map((row) => ({

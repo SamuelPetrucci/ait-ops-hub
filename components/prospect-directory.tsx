@@ -7,6 +7,7 @@ import { SiteLink } from "@/components/site-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { isQuotaError, QuotaBlock } from "@/components/quota-block";
 import { requireOwner } from "@/lib/auth";
 import {
   crmHref,
@@ -88,7 +89,10 @@ export async function ProspectDirectory({
       .in("stage", openStages),
     supabase.from("prospects").select("stage").in("stage", pipelineStages),
   ]);
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (isQuotaError(error.message)) return <QuotaBlock />;
+    throw new Error(error.message);
+  }
 
   const stageCounts = new Map<string, number>();
   for (const row of stageFacetRows ?? []) {

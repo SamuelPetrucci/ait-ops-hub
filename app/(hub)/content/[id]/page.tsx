@@ -2,6 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getNextFreeSlot } from "@/app/actions/mutations";
 import { ContentStatusSelect, ScheduleInBuffer } from "@/components/content-controls";
+import { VideoPreview } from "@/components/video-preview";
+import { VideoUpload } from "@/components/video-upload";
+import { isQuotaError, QuotaBlock } from "@/components/quota-block";
 import { requireOwner } from "@/lib/auth";
 import { liveLinks, resolveVideoUrl, scriptParts } from "@/lib/content";
 import { formatWhen } from "@/lib/format";
@@ -14,10 +17,13 @@ export default async function ContentDetailPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const { supabase } = await requireOwner();
 
+  const detailColumns =
+    "id, content_id, title, status, platforms, assigned_agent, content_pillar, target_industry, script_json, caption, video_url, storage_path, notion_page_url, platform_links, review_notes, source_urls, approved_by, reviewed_at, scheduled_at, posted_at";
   const lookup = UUID.test(id)
-    ? await supabase.from("content_queue").select("*").eq("id", id).maybeSingle()
-    : await supabase.from("content_queue").select("*").eq("content_id", id.toUpperCase()).maybeSingle();
+    ? await supabase.from("content_queue").select(detailColumns).eq("id", id).maybeSingle()
+    : await supabase.from("content_queue").select(detailColumns).eq("content_id", id.toUpperCase()).maybeSingle();
 
+  if (isQuotaError(lookup.error?.message)) return <QuotaBlock />;
   if (lookup.error) throw new Error(lookup.error.message);
   const data = lookup.data;
   if (!data) notFound();
@@ -57,20 +63,7 @@ export default async function ContentDetailPage({ params }: { params: Promise<{ 
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
         <section className="overflow-hidden rounded-3xl bg-black ring-1 ring-foreground/10">
-          {videoUrl ? (
-            <video
-              key={videoUrl}
-              src={videoUrl}
-              controls
-              playsInline
-              preload="metadata"
-              className="aspect-video w-full bg-black"
-            />
-          ) : (
-            <div className="flex aspect-video items-center justify-center px-6 text-sm text-white/60">
-              No video file yet. Script is still available on the right.
-            </div>
-          )}
+          <VideoPreview src={videoUrl} className="aspect-video w-full bg-black" />
           <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-white/10 px-4 py-3 text-sm">
             {videoUrl ? (
               <a href={videoUrl} target="_blank" rel="noreferrer" className="text-amber-200 hover:underline">
@@ -120,6 +113,7 @@ export default async function ContentDetailPage({ params }: { params: Promise<{ 
             <Fact label="Reviewed" value={formatWhen(data.reviewed_at)} />
           </dl>
 
+          <VideoUpload contentId={data.id} />
           {data.status === "approved" ? (
             <ScheduleInBuffer
               id={data.id}

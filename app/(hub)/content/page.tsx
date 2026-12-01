@@ -5,6 +5,7 @@ import { ContentChrome } from "@/components/content-chrome";
 import { NicheFilterSelect } from "@/components/content-filters";
 import { ContentPiece } from "@/components/content-piece";
 import { PostCalendar } from "@/components/post-calendar";
+import { isQuotaError, QuotaBlock } from "@/components/quota-block";
 import { requireOwner } from "@/lib/auth";
 import { bufferConfigured, fetchBufferCalendarPosts, readBufferTotals } from "@/lib/buffer";
 import { byContentRecency, liveLinks, resolveVideoUrl, scriptParts } from "@/lib/content";
@@ -56,6 +57,9 @@ export default async function ContentPage({
     getNextFreeSlot(),
     fetchBufferCalendarPosts(month).catch(() => []),
   ]);
+  if (isQuotaError(queue.error?.message) || isQuotaError(performance.error?.message)) {
+    return <QuotaBlock />;
+  }
   if (queue.error) throw new Error(queue.error.message);
   if (performance.error) throw new Error(performance.error.message);
 

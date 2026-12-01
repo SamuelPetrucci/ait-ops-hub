@@ -156,6 +156,8 @@ async function checkBuffer(): Promise<IntegrationCard> {
 }
 
 async function checkVideoStorage(): Promise<IntegrationCard> {
+  const description =
+    "Public video URLs on content_queue (Supabase Storage and/or Vercel Blob). Grok writes the URL; the hub previews it.";
   try {
     const admin = createAdmin();
     const { data, error } = await admin
@@ -167,39 +169,32 @@ async function checkVideoStorage(): Promise<IntegrationCard> {
       return {
         id: "storage",
         name: "Video storage",
-        description: "Supabase public bucket for rendered social videos.",
+        description,
         status: "degraded",
         detail: error.message,
       };
     }
     const urls = (data || []).map((row) => row.video_url).filter(Boolean) as string[];
-    if (urls.length === 0) {
-      return {
-        id: "storage",
-        name: "Video storage",
-        description: "Supabase public bucket for rendered social videos.",
-        status: "configured",
-        detail: "No video_url rows yet.",
-      };
-    }
-    const sample = urls[0];
-    const ping = await fetch(sample, { method: "HEAD", cache: "no-store" }).catch(() => null);
-    const ok = Boolean(ping?.ok);
+    const blobCount = urls.filter((url) => /blob\.vercel-storage\.com/i.test(url)).length;
+    const supabaseCount = urls.filter((url) => /supabase\.co\/storage\//i.test(url)).length;
+    const blobConfigured = Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim());
     return {
       id: "storage",
       name: "Video storage",
-      description: "Supabase public bucket for rendered social videos.",
-      status: ok ? "connected" : "degraded",
-      detail: ok
-        ? `${urls.length}+ videos reachable · ${hostOf(sample)}`
-        : `Could not HEAD sample video (${hostOf(sample)}).`,
-      href: sample,
+      description,
+      status: "connected",
+      detail:
+        urls.length === 0
+          ? `No video_url rows yet.${blobConfigured ? " Blob token is set for hub uploads." : ""}`
+          : `${supabaseCount} Supabase Storage · ${blobCount} Blob in this sample.${
+              blobConfigured ? " Hub can also upload to Blob." : ""
+            }`,
     };
   } catch (error) {
     return {
       id: "storage",
       name: "Video storage",
-      description: "Supabase public bucket for rendered social videos.",
+      description,
       status: "missing",
       detail: error instanceof Error ? error.message : "Not configured",
     };
