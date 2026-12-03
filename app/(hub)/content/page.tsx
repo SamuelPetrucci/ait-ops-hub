@@ -40,7 +40,7 @@ export default async function ContentPage({
     supabase
       .from("content_queue")
       .select(
-        "id, content_id, title, status, platforms, scheduled_at, posted_at, assigned_agent, script_json, caption, video_url, storage_path, notion_page_url, platform_links, review_notes, updated_at, created_at, content_pillar",
+        "id, content_id, title, status, platforms, scheduled_at, posted_at, assigned_agent, script_json, caption, video_url, thumbnail_url, storage_path, notion_page_url, platform_links, review_notes, updated_at, created_at, content_pillar",
       )
       .order("updated_at", { ascending: false }),
     supabase
@@ -175,11 +175,16 @@ export default async function ContentPage({
           <h2 className="font-display text-sm font-semibold text-ink">
             {group ? CONTENT_STATUS_GROUPS[group].label : "Needs attention"}
           </h2>
-          {!group ? (
-            <Link href="/approvals" className="text-xs text-signal hover:underline">
-              Open approvals
+          <div className="flex items-center gap-3">
+            <Link href="/content/library" className="text-xs text-ink-soft hover:underline">
+              Full library
             </Link>
-          ) : null}
+            {!group ? (
+              <Link href="/approvals" className="text-xs text-signal hover:underline">
+                Open approvals
+              </Link>
+            ) : null}
+          </div>
         </div>
         {reading.length === 0 ? <p className="text-sm text-ink-soft">Nothing in this view.</p> : null}
         <div className="flex flex-col gap-3">
@@ -197,6 +202,7 @@ export default async function ContentPage({
                 platforms={row.platforms}
                 agent={row.assigned_agent}
                 videoUrl={row.resolvedVideoUrl}
+                posterUrl={row.thumbnail_url}
                 notionUrl={row.notion_page_url}
                 links={liveLinks(row.platform_links, row.review_notes)}
                 scheduledAt={row.scheduled_at}

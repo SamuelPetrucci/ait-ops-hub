@@ -39,14 +39,14 @@ export default async function OverviewPage() {
     supabase
       .from("content_queue")
       .select(
-        "id, content_id, title, status, platforms, assigned_agent, script_json, caption, video_url, storage_path, notion_page_url, platform_links, review_notes, updated_at, created_at, scheduled_at, posted_at",
+        "id, content_id, title, status, platforms, assigned_agent, script_json, caption, video_url, thumbnail_url, storage_path, notion_page_url, platform_links, review_notes, updated_at, created_at, scheduled_at, posted_at",
       )
       .in("status", IN_MOTION)
       .order("updated_at", { ascending: false }),
     supabase
       .from("content_queue")
       .select(
-        "id, content_id, title, status, platforms, assigned_agent, script_json, caption, video_url, storage_path, notion_page_url, platform_links, review_notes, posted_at, updated_at, created_at, scheduled_at",
+        "id, content_id, title, status, platforms, assigned_agent, script_json, caption, video_url, thumbnail_url, storage_path, notion_page_url, platform_links, review_notes, posted_at, updated_at, created_at, scheduled_at",
       )
       .eq("status", "posted")
       .order("posted_at", { ascending: false }),
@@ -188,6 +188,9 @@ export default async function OverviewPage() {
               </p>
             </div>
             <div className="flex items-center gap-3">
+              <Link href="/content/library" className="text-xs text-muted-foreground transition hover:text-foreground">
+                Library
+              </Link>
               <Link href="/content" className="text-xs text-muted-foreground transition hover:text-foreground">
                 Content desk
               </Link>
@@ -257,6 +260,7 @@ export default async function OverviewPage() {
                         platforms={row.platforms}
                         agent={row.assigned_agent}
                         videoUrl={row.resolvedVideoUrl}
+                        posterUrl={row.thumbnail_url}
                         notionUrl={row.notion_page_url}
                         links={liveLinks(row.platform_links, row.review_notes)}
                         scheduledAt={row.scheduled_at}
@@ -272,7 +276,7 @@ export default async function OverviewPage() {
               <div>
                 <div className="mb-2 flex items-baseline justify-between">
                   <h3 className="text-sm font-medium">Posted — view here</h3>
-                  <Link href="/content?status=posted" className="text-xs text-muted-foreground hover:text-foreground">
+                  <Link href="/content/library?group=posted" className="text-xs text-muted-foreground hover:text-foreground">
                     All posted
                   </Link>
                 </div>
@@ -292,6 +296,7 @@ export default async function OverviewPage() {
                         platforms={row.platforms}
                         agent={row.assigned_agent}
                         videoUrl={row.resolvedVideoUrl}
+                        posterUrl={row.thumbnail_url}
                         notionUrl={row.notion_page_url}
                         links={liveLinks(row.platform_links, row.review_notes)}
                         scheduledAt={row.scheduled_at}

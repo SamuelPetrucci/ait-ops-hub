@@ -161,6 +161,7 @@ export const NAV: readonly NavLink[] = [
     href: "/content",
     label: "Content",
     children: [
+      { href: "/content/library", label: "Library" },
       { href: "/content/trends", label: "Trends" },
       { href: "/content/references", label: "References" },
     ],

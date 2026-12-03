@@ -1,4 +1,5 @@
 import "server-only";
+import { rewriteStorageHost } from "@/lib/media-url";
 import { createAdmin } from "@/lib/supabase/admin";
 
 const URL_RE = /https?:\/\/[^\s)\]>"']+/gi;
@@ -34,7 +35,7 @@ export async function resolveVideoUrl(input: VideoUrlInput): Promise<string | nu
   const { video_url, storage_path } = input;
 
   if (video_url?.startsWith("http://") || video_url?.startsWith("https://")) {
-    return video_url;
+    return rewriteStorageHost(video_url);
   }
 
   if (video_url?.startsWith(STORAGE_PREFIX)) {
