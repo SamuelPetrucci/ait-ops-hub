@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ContentStatusSelect, ScheduleInBuffer } from "@/components/content-controls";
+import { VideoThumb } from "@/components/video-thumb";
 import { Badge } from "@/components/ui/badge";
 import type { LiveLink } from "@/lib/content";
 import { formatWhen } from "@/lib/format";
@@ -14,6 +15,7 @@ export function ContentPiece({
   platforms,
   agent,
   videoUrl,
+  posterUrl,
   notionUrl,
   links,
   scheduledAt,
@@ -30,6 +32,7 @@ export function ContentPiece({
   platforms?: string[] | null;
   agent?: string | null;
   videoUrl?: string | null;
+  posterUrl?: string | null;
   notionUrl?: string | null;
   links?: LiveLink[];
   scheduledAt?: string | null;
@@ -42,8 +45,8 @@ export function ContentPiece({
   if (compact) {
     return (
       <div className="group flex gap-3 rounded-2xl bg-card/80 p-2.5 ring-1 ring-foreground/10 transition hover:bg-card hover:ring-foreground/20">
-        <Link href={`/content/${id}`} className="shrink-0">
-          <VideoThumb src={videoUrl} className="h-16 w-28" />
+        <Link href={`/content/${id}`} className="shrink-0 overflow-hidden rounded-xl">
+          <VideoThumb src={videoUrl} poster={posterUrl} className="h-16 w-28" />
         </Link>
         <div className="min-w-0 flex-1 py-0.5">
           <div className="flex items-start justify-between gap-2">
@@ -69,7 +72,7 @@ export function ContentPiece({
     <article className="overflow-hidden rounded-2xl bg-card ring-1 ring-foreground/10">
       <div className="grid gap-0 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)]">
         <Link href={`/content/${id}`} className="relative block bg-black/40">
-          <VideoThumb src={videoUrl} className="aspect-video h-full min-h-36 w-full sm:min-h-full" />
+          <VideoThumb src={videoUrl} poster={posterUrl} className="aspect-video h-full min-h-36 w-full sm:min-h-full" />
           <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 py-2 text-xs font-medium text-white">
             View on site
           </span>
@@ -102,6 +105,9 @@ export function ContentPiece({
           <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
             <Link href={`/content/${id}`} className="font-medium text-primary hover:underline">
               Open viewer
+            </Link>
+            <Link href={`/content/library?v=${id}`} className="text-muted-foreground hover:text-foreground">
+              Watch in library
             </Link>
             {videoUrl ? (
               <a href={videoUrl} target="_blank" rel="noreferrer" className="text-muted-foreground hover:text-foreground">
@@ -137,24 +143,5 @@ export function ContentPiece({
         </div>
       </div>
     </article>
-  );
-}
-
-function VideoThumb({ src, className }: { src?: string | null; className?: string }) {
-  if (!src) {
-    return (
-      <div className={`flex items-center justify-center bg-muted/40 text-[11px] text-muted-foreground ${className || ""}`}>
-        No video
-      </div>
-    );
-  }
-  return (
-    <video
-      src={`${src}#t=0.1`}
-      muted
-      playsInline
-      preload="metadata"
-      className={`object-cover ${className || ""}`}
-    />
   );
 }

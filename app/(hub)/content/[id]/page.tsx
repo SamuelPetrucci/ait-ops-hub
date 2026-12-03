@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getNextFreeSlot } from "@/app/actions/mutations";
 import { ContentStatusSelect, ScheduleInBuffer } from "@/components/content-controls";
+import { VideoPlayer } from "@/components/video-player";
 import { requireOwner } from "@/lib/auth";
 import { liveLinks, resolveVideoUrl, scriptParts } from "@/lib/content";
 import { formatWhen } from "@/lib/format";
@@ -34,6 +35,7 @@ export default async function ContentDetailPage({ params }: { params: Promise<{ 
     }),
     getNextFreeSlot(),
   ]);
+  const posterUrl = typeof data.thumbnail_url === "string" ? data.thumbnail_url : null;
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
@@ -42,6 +44,10 @@ export default async function ContentDetailPage({ params }: { params: Promise<{ 
           <p className="text-xs text-muted-foreground">
             <Link href="/content" className="hover:underline">
               Content
+            </Link>
+            {" · "}
+            <Link href={`/content/library?v=${data.id}`} className="hover:underline">
+              Library
             </Link>
             {data.content_id ? ` · ${data.content_id}` : ""}
           </p>
@@ -57,20 +63,7 @@ export default async function ContentDetailPage({ params }: { params: Promise<{ 
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
         <section className="overflow-hidden rounded-3xl bg-black ring-1 ring-foreground/10">
-          {videoUrl ? (
-            <video
-              key={videoUrl}
-              src={videoUrl}
-              controls
-              playsInline
-              preload="metadata"
-              className="aspect-video w-full bg-black"
-            />
-          ) : (
-            <div className="flex aspect-video items-center justify-center px-6 text-sm text-white/60">
-              No video file yet. Script is still available on the right.
-            </div>
-          )}
+          <VideoPlayer src={videoUrl} poster={posterUrl} autoPlay className="aspect-video w-full bg-black" />
           <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-white/10 px-4 py-3 text-sm">
             {videoUrl ? (
               <a href={videoUrl} target="_blank" rel="noreferrer" className="text-amber-200 hover:underline">

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { reviewContent } from "@/app/actions/mutations";
 import { ContentStatusSelect } from "@/components/content-controls";
+import { VideoPlayer } from "@/components/video-player";
 import { Button } from "@/components/ui/button";
 import { requireOwner } from "@/lib/auth";
 import { resolveVideoUrl, scriptParts } from "@/lib/content";
@@ -16,6 +17,7 @@ type QueueRow = {
   script_json: unknown;
   caption: string | null;
   video_url: string | null;
+  thumbnail_url?: string | null;
   storage_path: string | null;
   scheduled_at: string | null;
   created_at: string | null;
@@ -23,15 +25,28 @@ type QueueRow = {
 
 export default async function ApprovalsPage() {
   const { supabase } = await requireOwner();
-  const { data, error } = await supabase
+  const primary = await supabase
     .from("content_queue")
-    .select("id, content_id, title, status, script_json, caption, video_url, storage_path, scheduled_at, created_at")
+    .select(
+      "id, content_id, title, status, script_json, caption, video_url, thumbnail_url, storage_path, scheduled_at, created_at",
+    )
     .eq("status", "in_review")
     .order("created_at", { ascending: false });
 
-  if (error) throw new Error(error.message);
-
-  const rows = (data ?? []) as QueueRow[];
+  let rows: QueueRow[];
+  if (primary.error && /thumbnail_url/.test(primary.error.message)) {
+    const fallback = await supabase
+      .from("content_queue")
+      .select("id, content_id, title, status, script_json, caption, video_url, storage_path, scheduled_at, created_at")
+      .eq("status", "in_review")
+      .order("created_at", { ascending: false });
+    if (fallback.error) throw new Error(fallback.error.message);
+    rows = (fallback.data ?? []).map((row) => ({ ...row, thumbnail_url: null }));
+  } else if (primary.error) {
+    throw new Error(primary.error.message);
+  } else {
+    rows = (primary.data ?? []) as QueueRow[];
+  }
   const resolved = await Promise.all(
     rows.map(async (row) => ({
       ...row,
@@ -77,6 +92,7 @@ export default async function ApprovalsPage() {
                 hook={script.hook}
                 caption={script.caption}
                 videoUrl={row.resolvedVideoUrl}
+                posterUrl={row.thumbnail_url || null}
                 scheduledAt={row.scheduled_at}
               />
             );
@@ -95,6 +111,7 @@ function ApprovalCard({
   hook,
   caption,
   videoUrl,
+  posterUrl,
   scheduledAt,
 }: {
   id: string;
@@ -104,25 +121,13 @@ function ApprovalCard({
   hook: string;
   caption: string;
   videoUrl: string | null;
+  posterUrl?: string | null;
   scheduledAt: string | null;
 }) {
   return (
     <article className="overflow-hidden rounded-2xl bg-card ring-1 ring-foreground/10">
       <div className="bg-black">
-        {videoUrl ? (
-          <video
-            key={videoUrl}
-            src={videoUrl}
-            controls
-            playsInline
-            preload="metadata"
-            className="aspect-video w-full bg-black"
-          />
-        ) : (
-          <div className="flex aspect-video items-center justify-center px-6 text-sm text-white/60">
-            No video yet
-          </div>
-        )}
+        <VideoPlayer src={videoUrl} poster={posterUrl} className="aspect-video w-full bg-black" />
       </div>
 
       <div className="flex flex-col gap-4 p-4 sm:p-5">
