@@ -177,3 +177,9 @@ The route verifies Standard Webhooks signatures (`webhook-id` / `webhook-timesta
 Vercel Preview deployments show seed data with tab-local edits, so the feature can be reviewed without touching production. For a local UI-only demo set `BUILDER_PROSPECTS_DEMO=1`. For database testing, leave that flag unset and point the app at a disposable Supabase environment configured with the repo's owner policies. Apply `supabase/migrations/20261213190500_builder_prospects.sql` only to that isolated database until the production rollout is explicitly approved. The live app will show an unavailable message if the migration is missing.
 
 Database saves update only the two Builder Prospects tables via an authenticated server action and a single transactional RPC. Changing status or next action adds activity; a note is appended to the log. Neither view sends email, submits contact forms, or places calls automatically. Opening a contact link still requires a separate user action.
+
+### Sales Desk
+
+`/sales-desk` is an owner-only read view of CRM leads, qualified outreach openers, the agent/activity log, tasks, and recorded outreach. The Jarvis panel only shows data recorded under Jarvis; it does not connect to or run a separate agent. Builders retain their separate area and existing Preview fixture behavior. The page never sends outreach.
+
+Website work comes from existing open Ops tasks with website/preview-related titles. The eight registered website previews are listed in `lib/sales-preview-snapshot.json`. To refresh their deployment status automatically, configure a server-only `OPS_VERCEL_READ_TOKEN` and `OPS_VERCEL_TEAM_ID` for the owning Vercel team. The page queries only those listed project IDs and caches status for a minute. Without that connection, it labels the last verified snapshot rather than implying live progress.

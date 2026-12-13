@@ -157,6 +157,7 @@ export type NavLink = {
 export const NAV: readonly NavLink[] = [
   { href: "/", label: "Overview" },
   { href: "/crm", label: "CRM" },
+  { href: "/sales-desk", label: "Sales Desk" },
   { href: "/builder-prospects", label: "Builder Prospects" },
   {
     href: "/content",
