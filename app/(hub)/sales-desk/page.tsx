@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Bot, Hammer, Inbox, Send } from "lucide-react";
 import type { ReactNode } from "react";
+import { SalesResearch } from "@/components/sales-research";
 import { CopyTalkingPoint, RefreshSalesDesk } from "@/components/copy-talking-point";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -81,10 +82,12 @@ export default async function SalesDeskPage() {
           <Button asChild className="min-h-10"><Link href="#talking-points">Talking points</Link></Button>
           <Button asChild variant="outline" className="min-h-10"><Link href="/builder-prospects">Builder Prospects</Link></Button>
           <Button asChild variant="outline" className="min-h-10"><Link href="/crm">All leads</Link></Button>
+          <Button asChild variant="outline" className="min-h-10"><Link href="/outreach-desk">Draft an email</Link></Button>
           <RefreshSalesDesk />
         </div>
       </div>
     </header>
+    <SalesResearch />
     <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
       <Metric label="Leads added · 7 days" value={latest.error ? "—" : latest.count ?? 0} />
       <Metric label="Qualified leads" value={qualified.error ? "—" : qualified.count ?? 0} />
@@ -157,6 +160,7 @@ export default async function SalesDeskPage() {
             return <article key={row.id} className="grid min-w-0 gap-2 rounded-lg border p-3">
               <Link className="w-fit break-words font-semibold text-primary hover:underline" href={`/companies/${row.id}`}>{row.company}</Link>
               <p className="break-words text-sm">{note}</p><CopyTalkingPoint text={note} />
+              <Link className="w-fit py-2 text-sm text-primary underline" href={`/outreach-desk?prospect=${encodeURIComponent(row.id)}`}>Draft email</Link>
             </article>;
           })}</div>}
         <h3 className="pt-1 font-semibold">Builder preview pitches{demo ? " · preview seed list" : ""}</h3>
