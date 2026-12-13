@@ -16,11 +16,16 @@ export function OpsAccountSetup() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const token = new URLSearchParams(window.location.hash.slice(1)).get("invite");
-    if (!token || !/^[\w-]{24,256}$/.test(token)) return;
-    invite.current = token;
-    window.history.replaceState(window.history.state, "", window.location.pathname);
-    queueMicrotask(() => setHasLink(true));
+    function loadInvite() {
+      const token = new URLSearchParams(window.location.hash.slice(1)).get("invite");
+      if (!token || !/^[\w-]{24,256}$/.test(token)) return;
+      invite.current = token;
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+      queueMicrotask(() => { setHasLink(true); setError(""); });
+    }
+    loadInvite();
+    window.addEventListener("hashchange", loadInvite);
+    return () => window.removeEventListener("hashchange", loadInvite);
   }, []);
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -42,7 +47,7 @@ export function OpsAccountSetup() {
   }
 
   if (ready) return <p role="status">Password saved. <Link href="/login" className="underline">Sign in to Ops Hub</Link>.</p>;
-  return <form onSubmit={submit} className="grid gap-3" aria-label="Accept Ops Hub invitation">
+  return <form key={hasLink ? "link" : "code"} onSubmit={submit} className="grid gap-3" aria-label="Accept Ops Hub invitation">
     {!hasLink ? <label className="grid gap-1 text-sm">Private setup code
       <Input name="invite" type="password" autoComplete="off" minLength={24} maxLength={256} required className="h-11 text-base" />
     </label> : <p role="status" className="text-sm text-muted-foreground">Private setup link loaded.</p>}
