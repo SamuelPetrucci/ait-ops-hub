@@ -1,6 +1,7 @@
 import "server-only";
 import { bufferConfigured, bufferOrgId, readBufferTotals } from "@/lib/buffer";
 import { createAdmin } from "@/lib/supabase/admin";
+import { usesSupabaseAuth } from "@/lib/ops-auth";
 import { publicEnv } from "@/lib/supabase/public-env";
 
 export type IntegrationStatus = "connected" | "configured" | "degraded" | "missing";
@@ -20,6 +21,7 @@ export async function getProfile() {
     name: "Samuel",
     email: process.env.OWNER_EMAIL?.trim() || "Ops",
     organization: "AI Transformation LLC",
+    supabaseAuth: usesSupabaseAuth(),
     passwordGate: Boolean(process.env.OPS_PASSWORD?.trim()),
     siteUrl: process.env.NEXT_PUBLIC_SITE_URL?.trim() || null,
   };
@@ -207,6 +209,12 @@ async function checkVideoStorage(): Promise<IntegrationCard> {
 }
 
 async function checkPasswordGate(): Promise<IntegrationCard> {
+  if (usesSupabaseAuth()) {
+    const configured = Boolean(process.env.OPS_AUTH_OWNER_IDS?.trim());
+    return { id: "ops-password", name: "Ops Hub sign-in", description: "Individual Supabase Auth accounts.",
+      status: configured ? "configured" : "missing",
+      detail: configured ? "Owner access is restricted to approved accounts." : "Set OPS_AUTH_OWNER_IDS for this deployment." };
+  }
   const set = Boolean(process.env.OPS_PASSWORD?.trim());
   return {
     id: "ops-password",

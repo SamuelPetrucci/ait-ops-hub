@@ -74,6 +74,10 @@ export function Shell({
                 >
                   Profile
                 </Link>
+                <Link href="/security" onClick={() => setMobileMenuOpen(false)}
+                  className="block rounded-lg px-3 py-2 text-sm text-ink-soft hover:bg-ink/5 hover:text-ink">
+                  Sign-in security
+                </Link>
                 <Link
                   href="/integrations"
                   onClick={() => setMobileMenuOpen(false)}
@@ -131,6 +135,9 @@ function Account({ email }: { email: string }) {
         <DropdownMenuSeparator />
         <Link href="/profile" className="block rounded-md px-1.5 py-1 text-sm hover:bg-muted">
           Profile
+        </Link>
+        <Link href="/security" className="block rounded-md px-1.5 py-1 text-sm hover:bg-muted">
+          Sign-in security
         </Link>
         <Link href="/integrations" className="block rounded-md px-1.5 py-1 text-sm hover:bg-muted">
           Integrations

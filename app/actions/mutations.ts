@@ -9,6 +9,8 @@ import { DEAL_TO_PROSPECT, PROSPECT_STAGES, PROSPECT_TO_DEAL } from "@/lib/const
 import { byContentRecency } from "@/lib/content";
 import { addDays, nyToday } from "@/lib/format";
 import { SESSION_COOKIE } from "@/lib/session";
+import { usesSupabaseAuth } from "@/lib/ops-auth";
+import { createClient } from "@/lib/supabase/server";
 
 function text(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -27,6 +29,17 @@ function refresh(paths: string[]) {
 export async function signOut() {
   const jar = await cookies();
   jar.delete(SESSION_COOKIE);
+  if (usesSupabaseAuth()) {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signOut({ scope: "local" });
+    if (error) {
+      // Clear this browser's auth cookies even if the Auth logout endpoint is unavailable.
+      const prefix = `sb-${new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname.split(".")[0]}-auth-token`;
+      for (const cookie of jar.getAll()) {
+        if (cookie.name === prefix || cookie.name.startsWith(prefix + ".") || cookie.name === prefix + "-code-verifier") jar.delete(cookie.name);
+      }
+    }
+  }
   redirect("/login");
 }
 

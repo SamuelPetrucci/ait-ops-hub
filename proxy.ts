@@ -1,27 +1,55 @@
+import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, sessionValid } from "@/lib/session";
+import { opsOwner, safeOpsNext, usesSupabaseAuth } from "@/lib/ops-auth";
+import { publicEnv } from "@/lib/supabase/public-env";
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  const isPublic =
-    path === "/login" ||
-    path.startsWith("/login/") ||
-    path.startsWith("/api/linq/");
-  const signedIn = sessionValid(request.cookies.get(SESSION_COOKIE)?.value);
+  // The webhook authenticates with its own signature. Preserve its existing behavior.
+  if (path.startsWith("/api/linq/")) {
+    if (!usesSupabaseAuth() && sessionValid(request.cookies.get(SESSION_COOKIE)?.value)) {
+      return NextResponse.redirect(new URL("/", request.url));
+    }
+    return NextResponse.next();
+  }
+  const login = path === "/login" || path.startsWith("/login/");
+  let response = NextResponse.next({ request });
+  let signedIn = false;
+  let pendingCookies: (() => void)[] = [];
 
-  if (!signedIn && !isPublic) {
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = "/login";
-    redirectUrl.search = "";
-    if (path !== "/") redirectUrl.searchParams.set("next", `${path}${request.nextUrl.search}`);
-    return NextResponse.redirect(redirectUrl);
+  if (usesSupabaseAuth()) {
+    // Validate with Auth rather than trusting client cookie contents.
+    const { url, key } = publicEnv();
+    const client = createServerClient(url, key, {
+      cookies: {
+        getAll: () => request.cookies.getAll(),
+        setAll(nextCookies) {
+          nextCookies.forEach(({name, value}) => request.cookies.set(name, value));
+          pendingCookies = [...pendingCookies, ...nextCookies.map(({name, value, options}) =>
+            () => { response.cookies.set(name, value, options); })];
+          response = NextResponse.next({ request });
+        },
+      },
+    });
+    const { data, error } = await client.auth.getUser();
+    signedIn = !error && opsOwner(data.user);
+  } else {
+    signedIn = sessionValid(request.cookies.get(SESSION_COOKIE)?.value);
   }
 
-  if (signedIn && isPublic) {
-    return NextResponse.redirect(new URL("/", request.url));
+  if (!signedIn && !login) {
+    const destination = new URL("/login", request.url);
+    if (path !== "/") destination.searchParams.set("next", safeOpsNext(path + request.nextUrl.search));
+    response = NextResponse.redirect(destination);
+  } else if (signedIn && login && request.method === "GET") {
+    const next = safeOpsNext(request.nextUrl.searchParams.get("next"));
+    response = NextResponse.redirect(new URL(next, request.url));
   }
 
-  return NextResponse.next();
+  pendingCookies.forEach((write) => write());
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
 }
 
 export const config = {
