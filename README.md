@@ -2,7 +2,7 @@
 
 Private CRM and agent-operations hub for AI Transformation LLC. Next.js App Router on Vercel, backed by the existing Supabase project `form-submissions` (`tpoowbghgomkatofzsph`).
 
-The browser does not talk to Supabase for sign-in. The hub asks for one shared password (`OPS_PASSWORD`). A correct password sets an httpOnly cookie for 30 days. Server actions and pages then read and write with the service role key, which stays on the server.
+The hub supports individual Supabase Auth accounts in review deployments. Live deployments keep the existing shared-password sign-in until `OPS_AUTH_MODE=supabase` is explicitly set. Pages and server actions must both validate the owner before any server-only service-role calls. The service key never goes to the browser.
 
 ## Setup
 
@@ -12,7 +12,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Set `OPS_PASSWORD` in `.env` and in the Vercel project. Share that password with the ops team. Changing it signs every existing session out. There is no email link and no per-user role.
+For legacy mode, set `OPS_PASSWORD`. For Supabase sign-in, use the preview rollout checklist below. Do not share a personal account password.
 
 ## Environment variables
 
@@ -35,6 +35,14 @@ These are the Vercel Supabase integration names. Do not prefix the service keys 
 | `OWNER_PHONE` | Server only. Your E.164 number for SMS alerts; inbound from this number is ignored |
 | `AI_GATEWAY_API_KEY` | Server only. Vercel AI Gateway key for SMS replies |
 | `SMS_ASSISTANT_MODEL` | Optional. Defaults to `openai/gpt-4o-mini` |
+
+## Individual sign-in rollout
+
+1. Point the review deployment at the intended Auth instance and configure a confirmed account for the owner in the Supabase dashboard. Do not use public sign-up or grant owner access to other form-submission users. An Ops owner needs both a trusted `app_metadata.role = "owner"` assignment (not user metadata) and an exact Auth user UUID in the server-only `OPS_AUTH_OWNER_IDS` comma-separated list. Never grant this role automatically; the existing owner RLS policies also use it.
+2. Test email/password and sign-out first. Set these variables for the review deployment only; do not copy the test allowlist or flags to production. If a Preview deployment uses a database with sensitive records, configure a disposable environment before granting access to test users.
+3. To enable **text codes**, configure an SMS provider in Supabase Auth, confirm phone numbers on the same approved accounts, and set `OPS_AUTH_SMS_ENABLED=1` and `OPS_AUTH_SMS_NUMBERS` to the approved E.164 numbers. The app requests codes only for those numbers and never creates users. Review Supabase rate limits and provider spending alerts before enabling real SMS. [Supabase phone sign-in](https://supabase.com/docs/guides/auth/phone-login).
+4. To enable **passkeys**, configure the RP ID and HTTPS origin for the stable Ops Hub hostname in Supabase Auth and set `OPS_AUTH_PASSKEYS_ENABLED=1` on that environment. Enroll under **Account → Sign-in security**, then sign out and test that credential. Keep email/password available. Preview and production should be enrolled separately; do not change an existing production RP ID to test a preview. Supabase currently documents this feature as experimental. [Supabase passkeys](https://supabase.com/docs/guides/auth/passkeys).
+5. After preview sign-in, sign-out, and access checks are approved, set the production-specific account and optional providers, then opt into `OPS_AUTH_MODE=supabase`. Nothing about the schema needs to change. Use explicit `OPS_AUTH_MODE=legacy` and redeploy as a controlled rollback if necessary. When Supabase mode is active, the old cookie is never accepted as a fallback. To remove an owner, remove the ID from the deployment and remove the trusted role/revoke active sessions in Supabase so browser access follows existing owner RLS.
 
 ## What the hub does
 
@@ -169,3 +177,9 @@ The route verifies Standard Webhooks signatures (`webhook-id` / `webhook-timesta
 7. **Compliance** — `STOP` → opt-out confirmation with `override_optout`, no further bot replies until they text again; `HELP` → help text; "are you a bot?" → honest AI answer.
 8. **Safety** — Inbound from `OWNER_PHONE` ignored; rapid spam hits rate limit; dashboard **SMS Inbox** lists threads, transcript, Pause/Resume bot.
 9. **Production gate** — Keep the Linq subscription disabled (or pointed at preview only) until Samuel signs off.
+
+### First-time account setup
+
+From the sign-in page, **Set up your account** is an invite-only screen. In a trusted local terminal, an administrator can run `node --env-file=.env.preview-invite scripts/generate-ops-invite.mjs <owner-email> <preview-origin>` with explicit `OPS_INVITE_SUPABASE_URL`, `OPS_INVITE_SUPABASE_SECRET`, and `OPS_INVITE_CONFIRM_PROJECT` (the selected Auth hostname) pointed at the correct environment. Keep this local env file out of Git. The script provisions a one-time invite; it doesn't grant permissions or send email.
+
+Before privately delivering the link, assign trusted `app_metadata.role=owner` to the returned Auth user with the Supabase Admin API and add that exact UUID to `OPS_AUTH_OWNER_IDS` on the intended deployment. Redeploy after the Vercel env change. The owner opens the private link, chooses a password, and can then enroll a passkey when enabled. Treat the link like a password. The setup page strips the invite from the address bar and only redeems it when the owner submits a password. Do not grant the owner role on a shared production project merely to test Preview.

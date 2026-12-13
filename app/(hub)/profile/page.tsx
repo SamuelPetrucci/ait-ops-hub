@@ -32,8 +32,8 @@ export default async function ProfilePage() {
             <Fact label="Owner email" value={profile.email} />
             <Fact label="Organization" value={profile.organization} />
             <Fact
-              label="Password gate"
-              value={profile.passwordGate ? "Enabled" : "Missing OPS_PASSWORD"}
+              label="Sign-in method"
+              value={profile.supabaseAuth ? "Supabase Auth" : profile.passwordGate ? "Shared password" : "Not configured"}
             />
           </dl>
         </div>
