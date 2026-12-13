@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import {
   MapContainer,
   TileLayer,
@@ -121,6 +121,44 @@ function FitBounds({
   return null;
 }
 
+// Both sales views use the same map chrome and basemap.
+function SalesMapCanvas({ className, children, scrollWheelZoom }: {
+  className: string; children: ReactNode; scrollWheelZoom: boolean;
+}) {
+  return <MapContainer center={HOME_POSITION} zoom={10} className={className} scrollWheelZoom={scrollWheelZoom}>
+    <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+    {children}
+  </MapContainer>;
+}
+
+type BuilderPin = { id: string; name: string; town: string; status: string; lat: number; lng: number; approximate: boolean };
+const builderIcon = createColoredIcon("#0f766e");
+
+function FitBuilderPins({ pins }: { pins: BuilderPin[] }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!pins.length) { map.setView(HOME_POSITION, 10); return; }
+    map.fitBounds(L.latLngBounds(pins.map(({lat,lng}) => [lat,lng])), { padding: [30,30], maxZoom: 15 });
+  }, [map, pins]);
+  return null;
+}
+
+/** Separate marker layer, with no CRM mutations or route-selection callbacks. */
+export function BuilderSalesMap({ pins, onOpen }: { pins: BuilderPin[]; onOpen: (id: string) => void }) {
+  return <SalesMapCanvas className="z-0 h-[360px] rounded-xl ring-1 ring-foreground/10 sm:h-[460px]" scrollWheelZoom={false}>
+    <FitBuilderPins pins={pins} />
+    {pins.map((pin) => <Marker key={pin.id} title={pin.name} alt={pin.name} position={[pin.lat,pin.lng]} icon={builderIcon}>
+      <Popup>
+        <strong>{pin.name}</strong>
+        <div>{pin.town}{pin.approximate ? " (approximate pin)" : ""}</div>
+        <div>{pin.status}</div>
+        <button type="button" className="mt-2 min-h-9 font-semibold text-teal-800 underline" onClick={() => onOpen(pin.id)}>Open prospect</button>
+      </Popup>
+    </Marker>)}
+  </SalesMapCanvas>;
+}
+
 function MapClickHandler({
   enabled,
   onDrop,
@@ -217,19 +255,12 @@ export function ProspectMapClient({
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
       <div className="flex flex-col gap-4">
-        <MapContainer
-          center={HOME_POSITION}
-          zoom={10}
+        <SalesMapCanvas
           className={`h-[400px] rounded-xl ring-1 ring-foreground/10 sm:h-[500px] lg:h-[600px] ${
             dropPinMode ? "cursor-crosshair" : ""
           }`}
           scrollWheelZoom
         >
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-
           <FitBounds
             prospects={filteredProspects}
             pin={discoveryPin}
@@ -394,7 +425,7 @@ export function ProspectMapClient({
           {routePolylines.map((route) => (
             <Polyline key={route.id} positions={route.points} pathOptions={{ color: route.color, weight: 3, opacity: 0.7 }} />
           ))}
-        </MapContainer>
+        </SalesMapCanvas>
 
         <div className="text-sm text-muted-foreground">
           {dropPinMode ? (

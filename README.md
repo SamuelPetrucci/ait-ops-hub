@@ -169,3 +169,23 @@ The route verifies Standard Webhooks signatures (`webhook-id` / `webhook-timesta
 7. **Compliance** — `STOP` → opt-out confirmation with `override_optout`, no further bot replies until they text again; `HELP` → help text; "are you a bot?" → honest AI answer.
 8. **Safety** — Inbound from `OWNER_PHONE` ignored; rapid spam hits rate limit; dashboard **SMS Inbox** lists threads, transcript, Pause/Resume bot.
 9. **Production gate** — Keep the Linq subscription disabled (or pointed at preview only) until Samuel signs off.
+
+## Builder Prospects
+
+`/builder-prospects` is a separate owner-only workspace. It uses the shared Sales Map canvas, but not the CRM leads tables, route selection, or outreach automations. Map pins marked approximate are not navigation addresses. The four preview thumbnails are static captures of the linked mockups.
+
+Vercel Preview deployments show seed data with tab-local edits, so the feature can be reviewed without touching production. For a local UI-only demo set `BUILDER_PROSPECTS_DEMO=1`. For database testing, leave that flag unset and point the app at a disposable Supabase environment configured with the repo's owner policies. Apply `supabase/migrations/20261213190500_builder_prospects.sql` only to that isolated database until the production rollout is explicitly approved. The live app will show an unavailable message if the migration is missing.
+
+Database saves update only the two Builder Prospects tables via an authenticated server action and a single transactional RPC. Changing status or next action adds activity; a note is appended to the log. Neither view sends email, submits contact forms, or places calls automatically. Opening a contact link still requires a separate user action.
+
+### Sales Desk
+
+`/sales-desk` is an owner-only read view of CRM leads, qualified outreach openers, the agent/activity log, tasks, and recorded outreach. The Jarvis panel only shows data recorded under Jarvis; it does not connect to or run a separate agent. Builders retain their separate area and existing Preview fixture behavior. The page never sends outreach.
+
+Website work comes from existing open Ops tasks with website/preview-related titles. The eight registered website previews are listed in `lib/sales-preview-snapshot.json`. To refresh their deployment status automatically, configure a server-only `OPS_VERCEL_READ_TOKEN` and `OPS_VERCEL_TEAM_ID` for the owning Vercel team. The page queries only those listed project IDs and caches status for a minute. Without that connection, it labels the last verified snapshot rather than implying live progress.
+
+### Research and reviewed outreach
+
+Sales Desk can dictate or type a nearby search, pull public OpenStreetMap listings, and show ranked evidence, a sample email, and a preview brief. Dictation is not a live voice agent, and the evidence is not independent verification of the businesses or their addresses. Nothing builds, imports, or sends automatically. Moving a sample to Outreach Desk transfers only company and editable copy in the current browser tab, not an unverified address.
+
+Outreach Desk lets the owner draft a message and review the full envelope and footer. Direct sends are for recipients who gave permission only, per Resend's acceptable-use policy. Its send-record and opt-out tables are new and do not change the legacy CRM queue. Test the migration in an isolated database; do not apply in production without approval. Preview and unconfigured deployments cannot send. To enable supported sends after testing, configure a verified `OPS_OUTREACH_FROM` email, `OPS_OUTREACH_POSTAL_ADDRESS`, send-only `OPS_OUTREACH_RESEND_KEY`, and `OPS_OUTREACH_SEND_ENABLED=1`. SPF/DKIM and actual receipt must be checked before use. The owner records opt-outs from replies; the server checks suppression and records the exact approved envelope before calling the provider. A timeout is not a reason to resend automatically.
