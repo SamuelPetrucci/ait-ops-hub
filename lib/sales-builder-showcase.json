@@ -1,0 +1,42 @@
+[
+  {
+    "id": "jem-builders",
+    "business_name": "Jem Builders Inc",
+    "town": "Mystic, CT",
+    "pitch_track": "weak_site",
+    "hook": "Contact page has no form; the Google map on it is broken.",
+    "email": "mark@jembuilders.com",
+    "email_verified": true,
+    "phone": "(860) 625-4028"
+  },
+  {
+    "id": "advanced-construction",
+    "business_name": "Advanced Construction LLC",
+    "town": "Mystic, CT",
+    "pitch_track": "weak_site",
+    "hook": "Buildertrend form with 9 required fields; mobile Lighthouse 43.",
+    "email": "support@advconstruct.com",
+    "email_verified": true,
+    "phone": "(860) 536-7663"
+  },
+  {
+    "id": "icor-building",
+    "business_name": "ICOR Building & Remodeling",
+    "town": "Groton, CT",
+    "pitch_track": "visualizer",
+    "hook": "Agency-run site; main image loads in 14.1 s on mobile vs 1.4 s on the preview.",
+    "email": "kenny@icorgc.com",
+    "email_verified": false,
+    "phone": "(860) 464-4581"
+  },
+  {
+    "id": "tidal-build",
+    "business_name": "Tidal Build LLC",
+    "town": "Mystic, CT",
+    "pitch_track": "in_between",
+    "hook": "No tap-to-call; mobile score 49.",
+    "email": "info@tidal-build.com",
+    "email_verified": false,
+    "phone": "(860) 245-8480"
+  }
+]
