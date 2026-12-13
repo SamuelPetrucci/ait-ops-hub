@@ -5,6 +5,8 @@ import { PRICING as P, dollars, jobsToCover, localAdsLaunchTotal, localAdsMonthl
 
 export const metadata: Metadata = { title: "Pricing | Ops Hub", robots: { index: false, follow: false } };
 
+const founders = { discount: 200, spots: 5 } as const;
+
 const packages = [
   {
     name: "New website + logo", price: dollars(P.launch), term: "one time",
@@ -55,12 +57,34 @@ export default function PricingPage() {
           <h1 className="font-display text-3xl font-semibold sm:text-4xl">Pricing</h1>
           <p className="max-w-2xl text-sm text-muted-foreground">Help local customers find you, trust your work and request a quote. Then show what led to inquiries, estimates and jobs. These are reference rates, not a change to existing client agreements.</p>
           <nav aria-label="On this page" className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium">
+            <a href="#founders-special" className="underline underline-offset-4">Founders’ Special</a>
             <a href="#packages" className="underline underline-offset-4">Packages</a>
             <a href="#numbers" className="underline underline-offset-4">Show the numbers</a>
             <a href="#addons" className="underline underline-offset-4">Builder options</a>
           </nav>
         </div>
       </header>
+
+      <section aria-labelledby="founders-special" className="scroll-mt-36">
+        <Card className="ring-1 ring-signal/30">
+          <CardHeader className="space-y-2">
+            <Badge variant="outline" className="w-fit">First {founders.spots} businesses only</Badge>
+            <h2 id="founders-special" className="font-display text-2xl font-semibold">Founders’ Special</h2>
+            <p className="text-sm text-muted-foreground">Starter website + Google Business Profile</p>
+            <p><strong className="text-3xl tabular-nums">{dollars(P.launch - founders.discount)} total</strong>{" "}
+              <span className="text-sm text-muted-foreground">{dollars(founders.discount)} off the standard {dollars(P.launch)} website launch price</span></p>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <ul className="list-disc space-y-1 pl-5">
+              <li><strong>Free one-hour audit:</strong> Review the current site and Google Business Profile and prioritize the fixes.</li>
+              <li><strong>Starter website:</strong> Mobile-friendly pages for services and project photos, call and quote options, and two rounds of minor launch revisions.</li>
+              <li><strong>Google Business Profile:</strong> Setup or cleanup of business information, services, photos and the website link. Google controls verification and approval.</li>
+            </ul>
+            <p><strong>After launch:</strong> {dollars(P.hosting)}/month for hosting. Ongoing updates, ads and domain renewal are separate.</p>
+            <p className="text-muted-foreground">If a deeper audit is needed, extra time requires approval at {dollars(P.auditHourly)}/hour and is credited toward the project if the client moves forward.</p>
+          </CardContent>
+        </Card>
+      </section>
 
       <section aria-labelledby="packages" className="space-y-3">
         <h2 id="packages" className="scroll-mt-36 font-display text-2xl font-semibold">Website and marketing packages</h2>
