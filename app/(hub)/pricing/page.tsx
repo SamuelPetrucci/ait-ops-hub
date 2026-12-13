@@ -40,6 +40,37 @@ const packages = [
   },
 ];
 
+const systems = [
+  {
+    name: "Ecommerce Store Launch",
+    setup: 3000, monthly: 299,
+    scope: "One storefront, up to 25 products, payments and shipping configuration, order emails, and handoff. Monthly care includes checkout checks and up to two small store updates.",
+    value: "Sell and take payment online without chasing order details by phone or DM.",
+    measures: "Completed orders, checkout conversion, average order value, repeat orders.",
+  },
+  {
+    name: "AI Inventory Pilot",
+    setup: 5000, monthly: 499,
+    scope: "One location and one supported inventory source. Stock dashboard, low-stock alerts, suggested reorder quantities, and a weekly exception report. The client approves purchase orders and inventory changes.",
+    value: "Spend less time checking stock and catch shortages before a sale or job is delayed.",
+    measures: "Stockouts, hours spent counting and reconciling, rush orders, inventory discrepancies.",
+  },
+  {
+    name: "Custom Workflow System",
+    setup: 7500, monthly: 750,
+    scope: "Start with one defined workflow and one supported integration, such as quote-to-job intake, crew scheduling, or timesheets. Monthly support covers monitoring, bug fixes, and minor workflow adjustments in the signed scope.",
+    value: "Stop copying the same information across spreadsheets, messages, and tools. Give the team one place to see who owns the next step.",
+    measures: "Admin hours per week, turnaround time, missed handoffs, errors and rework.",
+  },
+  {
+    name: "White-label Builder App",
+    setup: 2500, monthly: 249,
+    scope: "Brand the Builder App for one firm, onboard its team, and set up a separate deployment if included in the quote. Monthly support covers upkeep and minor configuration changes.",
+    value: "Show clients concept plans and realistic options under the builder’s own brand, then hand the agreed concept to the design team.",
+    measures: "Time to first concept, revisions before sign-off, and hours spent re-explaining client selections.",
+  },
+];
+
 const sources = [
   ["Google Search Central: Core Web Vitals", "https://developers.google.com/search/docs/appearance/core-web-vitals"],
   ["Google Business Profile: Performance metrics", "https://support.google.com/business/answer/9918094"],
@@ -60,6 +91,7 @@ export default function PricingPage() {
             <a href="#founders-special" className="underline underline-offset-4">Founders’ Special</a>
             <a href="#packages" className="underline underline-offset-4">Packages</a>
             <a href="#numbers" className="underline underline-offset-4">Show the numbers</a>
+            <a href="#business-systems" className="underline underline-offset-4">Business systems</a>
             <a href="#addons" className="underline underline-offset-4">Builder options</a>
           </nav>
         </div>
@@ -70,7 +102,7 @@ export default function PricingPage() {
           <CardHeader className="space-y-2">
             <Badge variant="outline" className="w-fit">First {founders.spots} businesses only</Badge>
             <h2 id="founders-special" className="font-display text-2xl font-semibold">Founders’ Special</h2>
-            <p className="text-sm text-muted-foreground">Starter website + Google Business Profile</p>
+            <p className="text-sm text-muted-foreground">Get found locally, show real work, and give customers a clear way to ask for a quote.</p>
             <p><strong className="text-3xl tabular-nums">{dollars(P.launch - founders.discount)} total</strong>{" "}
               <span className="text-sm text-muted-foreground">{dollars(founders.discount)} off the standard {dollars(P.launch)} website launch price</span></p>
           </CardHeader>
@@ -139,11 +171,34 @@ export default function PricingPage() {
         </Card>
       </section>
 
+      <section aria-labelledby="business-systems" className="space-y-3">
+        <h2 id="business-systems" className="scroll-mt-36 font-display text-2xl font-semibold">Business systems and retainers</h2>
+        <p className="text-sm text-muted-foreground">Proposed starting prices, not fixed bids. Agree on one problem, record a baseline, and define what a successful first 30–60 days looks like before quoting.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {systems.map(({ name, setup, monthly, scope, value, measures }) => (
+            <Card key={name} className="min-w-0">
+              <CardHeader className="space-y-2">
+                <Badge variant="outline" className="w-fit">Proposed · starting at</Badge>
+                <CardTitle>{name}</CardTitle>
+                <p className="text-lg font-semibold tabular-nums">{dollars(setup)} setup + {dollars(monthly)}/mo</p>
+                <p className="text-sm text-muted-foreground">{dollars(setup + monthly)} for setup and month one, before third-party costs</p>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                <p><strong>Value:</strong> {value}</p>
+                <p><strong>Includes:</strong> {scope}</p>
+                <p><strong>Measure:</strong> {measures}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+        <p className="text-sm text-muted-foreground">Payment processing, platform plans, third-party licenses, AI usage, large imports, additional integrations, and new features are separate. Simple Builder App pilots can start on the shared app without paying for white-label.</p>
+      </section>
+
       <section aria-labelledby="addons" className="space-y-3">
         <h2 id="addons" className="scroll-mt-36 font-display text-2xl font-semibold">Builder and custom options</h2>
         <Card>
           <CardContent className="space-y-3 text-sm">
-            <p><strong>Builder Visualizer Pilot · Proposed:</strong> {dollars(P.visualizerSetup)} setup + {dollars(P.visualizerMonthly)}/month ({dollars(visualizerFirstMonth)} first month). Walk through one upcoming project and show clients editable concepts and realistic stills before passing them to the drafter, designer or architect. Confirm rendering allowance before signing. Not construction or permit drawings.</p>
+            <p><strong>Builder App Pilot · Proposed:</strong> {dollars(P.visualizerSetup)} setup + {dollars(P.visualizerMonthly)}/month ({dollars(visualizerFirstMonth)} first month). Standalone on the shared app; no website purchase required. Walk through one upcoming project and show clients editable concepts and realistic stills before passing them to the drafter, designer or architect. Measure time to first client-ready concept and design revisions before handoff. Confirm rendering allowance before signing. Not construction or permit drawings.</p>
             <p><strong>Build animation, standalone Google Business Profile setup and custom software:</strong> Quote separately based on scope.</p>
             <p><strong>Audit:</strong> First hour free, then {dollars(P.auditHourly)}/hour. Paid audit time is credited toward the project.</p>
           </CardContent>
