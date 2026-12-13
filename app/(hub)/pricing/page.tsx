@@ -40,6 +40,8 @@ const packages = [
   },
 ];
 
+const inventoryOffer = { setup: 5000, monthly: 499 } as const;
+
 const systems = [
   {
     name: "Ecommerce Store Launch",
@@ -50,7 +52,7 @@ const systems = [
   },
   {
     name: "AI Inventory Pilot",
-    setup: 5000, monthly: 499,
+    ...inventoryOffer,
     scope: "One location and one supported inventory source. Stock dashboard, low-stock alerts, suggested reorder quantities, and a weekly exception report. The client approves purchase orders and inventory changes.",
     value: "Spend less time checking stock and catch shortages before a sale or job is delayed.",
     measures: "Stockouts, hours spent counting and reconciling, rush orders, inventory discrepancies.",
@@ -71,6 +73,35 @@ const systems = [
   },
 ];
 
+const quoteRows = [
+  { name: "Founders’ Special + hosting", setup: P.launch - founders.discount, monthly: P.hosting, example: (year: number) => `${jobsToCover(year, 600)} extra jobs/year at $600 left per job after direct costs.` },
+  { name: "New website + hosting", setup: P.launch, monthly: P.hosting, example: (year: number) => `${jobsToCover(year, 600)} extra jobs/year at $600 left per job after direct costs.` },
+  { name: "Redesign + hosting", setup: P.redesign, monthly: P.hosting, example: (year: number) => `${jobsToCover(year, 600)} extra jobs/year at $600 left per job after direct costs.` },
+  { name: "Website Care", setup: 0, monthly: P.care, example: () => "On an existing site: fewer missed inquiries and up to two small edits/month." },
+  { name: "Website Care + Local Ads", setup: 0, monthly: localAdsMonthlyTotal, example: () => `${jobsToCover(localAdsMonthlyTotal, 750)} extra job/month at $750 left per job. Includes ${dollars(P.starterMedia)} starter Google spend; site build is separate.` },
+  { name: "Social Proof add-on", setup: 0, monthly: P.social, example: () => "Four posts/month. Measure inquiries and site visits; paid boosts are separate." },
+  { name: "Standalone Builder App", setup: P.visualizerSetup, monthly: P.visualizerMonthly, example: (year: number) => `About ${hoursEachMonth(year, 75)} hours/month saved at $75/hour. No website purchase required.` },
+  ...systems.map(({ name, setup, monthly }) => ({
+    name, setup, monthly,
+    example: (year: number) => name === "Ecommerce Store Launch"
+      ? `${jobsToCover(year / 12, 25)} additional orders/month at $25 left per order.`
+      : name === "AI Inventory Pilot"
+        ? `18 hours/month at $45/hour plus $250/month in avoided rush costs = $12,720/year, or ${dollars(12720 - year)} above the fee.`
+        : name === "Custom Workflow System"
+          ? `About ${hoursEachMonth(year, 45)} hours/month saved at $45/hour.`
+          : `About ${hoursEachMonth(year, 75)} hours/month across the team at $75/hour.`,
+  })),
+];
+
+function hoursEachMonth(year: number, hourly: number) {
+  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(year / (12 * hourly));
+}
+
+const delivery = { hourly: 75, marginTarget: 0.4, foundersTools: 75, inventoryTools: 300, inventoryMonthlyTools: 50 } as const;
+const inventoryDirect = 36 * delivery.hourly + delivery.inventoryTools;
+const inventoryMonthlyDirect = 3 * delivery.hourly + delivery.inventoryMonthlyTools;
+const foundersHours = Math.floor(((P.launch - founders.discount) * (1 - delivery.marginTarget) - delivery.foundersTools) / delivery.hourly);
+
 const sources = [
   ["Google Search Central: Core Web Vitals", "https://developers.google.com/search/docs/appearance/core-web-vitals"],
   ["Google Business Profile: Performance metrics", "https://support.google.com/business/answer/9918094"],
@@ -89,6 +120,8 @@ export default function PricingPage() {
           <p className="max-w-2xl text-sm text-muted-foreground">Help local customers find you, trust your work and request a quote. Then show what led to inquiries, estimates and jobs. These are reference rates, not a change to existing client agreements.</p>
           <nav aria-label="On this page" className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium">
             <a href="#founders-special" className="underline underline-offset-4">Founders’ Special</a>
+            <a href="#price-map" className="underline underline-offset-4">Price map</a>
+            <a href="#delivery-costs" className="underline underline-offset-4">Delivery costs</a>
             <a href="#packages" className="underline underline-offset-4">Packages</a>
             <a href="#numbers" className="underline underline-offset-4">Show the numbers</a>
             <a href="#business-systems" className="underline underline-offset-4">Business systems</a>
@@ -116,6 +149,53 @@ export default function PricingPage() {
             <p className="text-muted-foreground">If a deeper audit is needed, extra time requires approval at {dollars(P.auditHourly)}/hour and is credited toward the project if the client moves forward.</p>
           </CardContent>
         </Card>
+      </section>
+
+      <section aria-labelledby="price-map" className="space-y-3">
+        <h2 id="price-map" className="scroll-mt-36 font-display text-2xl font-semibold">Price map and client break-even</h2>
+        <p className="text-sm text-muted-foreground">Setup + 12 monthly payments. The examples use contribution after direct costs or usable time saved; they are not forecasts. Taxes, platform fees, payment processing and AI usage are excluded unless stated. Refer to the package details for proposed rates and scope.</p>
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {quoteRows.map(({ name, setup, monthly, example }) => {
+            const year = setup + 12 * monthly;
+            return (
+              <li key={name} className="min-w-0">
+                <Card className="h-full">
+                  <CardHeader className="pb-2"><CardTitle>{name}</CardTitle></CardHeader>
+                  <CardContent className="space-y-3 text-sm">
+                    <dl className="grid grid-cols-3 gap-2 tabular-nums">
+                      <div><dt className="text-xs text-muted-foreground">Setup</dt><dd className="font-semibold">{setup ? dollars(setup) : "None"}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">Monthly</dt><dd className="font-semibold">{dollars(monthly)}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">Year one</dt><dd className="font-semibold">{dollars(year)}</dd></div>
+                    </dl>
+                    <p>{example(year)}</p>
+                  </CardContent>
+                </Card>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section aria-labelledby="delivery-costs" className="space-y-3">
+        <h2 id="delivery-costs" className="scroll-mt-36 font-display text-2xl font-semibold">What it costs AIT to deliver</h2>
+        <p className="text-sm text-muted-foreground">Internal planning assumptions, not vendor quotes: value labor at {dollars(delivery.hourly)}/hour. The amount left after direct costs is before overhead and taxes.</p>
+        <div className="grid gap-3 lg:grid-cols-2">
+          <Card>
+            <CardHeader><CardTitle>AI inventory pilot · setup</CardTitle></CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              <p>6 hours to review the workflow and clean item data, 12 to connect one inventory source, 8 for alerts and dashboard, 6 for testing, and 4 for training.</p>
+              <p><strong>{dollars(36 * delivery.hourly)} labor + {dollars(delivery.inventoryTools)} tools = {dollars(inventoryDirect)} direct cost.</strong> At {dollars(inventoryOffer.setup)} setup, {dollars(inventoryOffer.setup - inventoryDirect)} remains before overhead and taxes.</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle>AI inventory pilot · monthly support</CardTitle></CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              <p>Budget 3 hours for monitoring, troubleshooting and minor adjustments, plus {dollars(delivery.inventoryMonthlyTools)} for infrastructure and monitoring.</p>
+              <p><strong>{dollars(inventoryMonthlyDirect)} direct cost.</strong> At {dollars(inventoryOffer.monthly)}/month, {dollars(inventoryOffer.monthly - inventoryMonthlyDirect)} remains before overhead and taxes. Quote new integrations, locations, and features separately.</p>
+            </CardContent>
+          </Card>
+        </div>
+        <p className="rounded-xl border p-3 text-sm"><strong>Founders’ Special:</strong> At a {Math.round(delivery.marginTarget * 100)}% gross-margin target and {dollars(delivery.foundersTools)} per job in direct expenses, there’s room for <strong>{foundersHours} labor hours</strong> on a sold project, including its free audit. Track time on all five. Time spent on audits that do not convert is a separate sales cost.</p>
       </section>
 
       <section aria-labelledby="packages" className="space-y-3">

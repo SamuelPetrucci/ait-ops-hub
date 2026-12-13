@@ -120,6 +120,7 @@ export default async function OverviewPage() {
             <Pill href="/crm?followUp=due">{dueRows.length} follow-ups</Pill>
             <Pill href="/content?status=approved">Ready to schedule</Pill>
             <Pill href="/content">Content desk</Pill>
+            <Pill href="/pricing#price-map">Pricing &amp; break-even</Pill>
           </div>
         </div>
       </header>
