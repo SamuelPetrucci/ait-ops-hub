@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useTransition, type FormEvent } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import Link from "next/link";
 import { ArrowUpRight, Building2, CheckCircle2, LayoutGrid, MapPin, Table2 } from "lucide-react";
 import { loadBuilderActivity, saveBuilderProspect } from "@/app/actions/builder-prospects";
 import { Badge } from "@/components/ui/badge";
@@ -305,7 +306,9 @@ export function BuilderProspectsBoard({ initialProspects, demo = false }: { init
         </Card>)}
       </div>}
     <Card>
-      <CardHeader><CardTitle className="font-display text-lg">Services & pricing</CardTitle></CardHeader>
+      <CardHeader><CardTitle className="font-display text-lg">Services & pricing</CardTitle>
+        <Link href="/pricing" className="w-fit text-sm underline underline-offset-4">Open the full pricing reference</Link>
+      </CardHeader>
       <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {BUILDER_OFFERS.map((offer) => <div key={offer.name} className="space-y-1 rounded-lg border p-3">
           <div className="flex items-start justify-between gap-2"><h3 className="font-semibold">{offer.name}</h3>

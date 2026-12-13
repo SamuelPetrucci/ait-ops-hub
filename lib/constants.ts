@@ -160,6 +160,7 @@ export const NAV: readonly NavLink[] = [
   { href: "/sales-desk", label: "Sales Desk" },
   { href: "/outreach-desk", label: "Outreach Desk" },
   { href: "/builder-prospects", label: "Builder Prospects" },
+  { href: "/pricing", label: "Pricing" },
   {
     href: "/content",
     label: "Content",

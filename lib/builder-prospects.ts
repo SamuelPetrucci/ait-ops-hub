@@ -1,3 +1,5 @@
+import { dollars, PRICING } from "./pricing-reference";
+
 export const BUILDER_TRACKS = {
   weak_site: "Weak website",
   visualizer: "Good site - visualizer pitch",
@@ -63,13 +65,13 @@ export type BuilderEdit = {
 };
 
 export const BUILDER_OFFERS = [
-  { name: "Launch", price: "$750 setup + $200/mo", decided: false },
-  { name: "Grow", price: "$1,250 setup + $400/mo", decided: false },
+  { name: "Website launch or redesign", price: `${dollars(PRICING.launch)} one time · hosting from ${dollars(PRICING.hosting)}/mo`, decided: false },
+  { name: "Website Care + Local Ads", price: `${dollars(PRICING.localAds)}/mo + ${dollars(PRICING.starterMedia)} starter Google budget`, decided: false },
   { name: "Build animation", price: "Pricing TBD", decided: false },
-  { name: "Builder visualizer", price: "$100/mo + setup TBD", detail: "Show clients what their project will look like on their house.", decided: false },
+  { name: "Builder visualizer", price: `${dollars(PRICING.visualizerSetup)} setup + ${dollars(PRICING.visualizerMonthly)}/mo`, detail: "Show clients what their project will look like on their house.", decided: false },
   { name: "Google Business Profile", price: "Pricing TBD", decided: false },
   { name: "Custom software modules", price: "Pricing TBD", detail: "Timesheets, crew hub, and project management.", decided: false },
-  { name: "Audit", price: "First hour free, then $150/hr", detail: "Paid audit time is credited toward the project.", decided: true },
+  { name: "Audit", price: `First hour free, then ${dollars(PRICING.auditHourly)}/hr`, detail: "Paid audit time is credited toward the project.", decided: true },
 ] as const;
 
 const previewHosts = new Set([
