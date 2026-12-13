@@ -169,3 +169,11 @@ The route verifies Standard Webhooks signatures (`webhook-id` / `webhook-timesta
 7. **Compliance** — `STOP` → opt-out confirmation with `override_optout`, no further bot replies until they text again; `HELP` → help text; "are you a bot?" → honest AI answer.
 8. **Safety** — Inbound from `OWNER_PHONE` ignored; rapid spam hits rate limit; dashboard **SMS Inbox** lists threads, transcript, Pause/Resume bot.
 9. **Production gate** — Keep the Linq subscription disabled (or pointed at preview only) until Samuel signs off.
+
+## Builder Prospects
+
+`/builder-prospects` is a separate owner-only workspace. It uses the shared Sales Map canvas, but not the CRM leads tables, route selection, or outreach automations. Map pins marked approximate are not navigation addresses. The four preview thumbnails are static captures of the linked mockups.
+
+Vercel Preview deployments show seed data with tab-local edits, so the feature can be reviewed without touching production. For a local UI-only demo set `BUILDER_PROSPECTS_DEMO=1`. For database testing, leave that flag unset and point the app at a disposable Supabase environment configured with the repo's owner policies. Apply `supabase/migrations/20261213190500_builder_prospects.sql` only to that isolated database until the production rollout is explicitly approved. The live app will show an unavailable message if the migration is missing.
+
+Database saves update only the two Builder Prospects tables via an authenticated server action and a single transactional RPC. Changing status or next action adds activity; a note is appended to the log. Neither view sends email, submits contact forms, or places calls automatically. Opening a contact link still requires a separate user action.
