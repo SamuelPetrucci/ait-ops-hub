@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { OpsSignInOptions } from "@/components/ops-sign-in-options";
 import { opsOwner, passkeyEnabled, phoneSignInEnabled, safeOpsNext, usesSupabaseAuth } from "@/lib/ops-auth";
 import { createClient } from "@/lib/supabase/server";
@@ -71,7 +72,10 @@ export default async function LoginPage({
               Enter hub
             </Button>
           </form>
-          {supabaseAuth && <OpsSignInOptions next={next} sms={phoneSignInEnabled()} passkeys={passkeyEnabled()} />}
+          {supabaseAuth && <>
+            <p className="mt-3 text-sm">First time here? <Link href="/login/setup" className="inline-block py-2 font-semibold text-primary underline">Set up your account</Link></p>
+            <OpsSignInOptions next={next} sms={phoneSignInEnabled()} passkeys={passkeyEnabled()} />
+          </>}
         </div>
       </div>
     </main>

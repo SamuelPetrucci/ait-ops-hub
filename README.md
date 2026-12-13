@@ -177,3 +177,9 @@ The route verifies Standard Webhooks signatures (`webhook-id` / `webhook-timesta
 7. **Compliance** — `STOP` → opt-out confirmation with `override_optout`, no further bot replies until they text again; `HELP` → help text; "are you a bot?" → honest AI answer.
 8. **Safety** — Inbound from `OWNER_PHONE` ignored; rapid spam hits rate limit; dashboard **SMS Inbox** lists threads, transcript, Pause/Resume bot.
 9. **Production gate** — Keep the Linq subscription disabled (or pointed at preview only) until Samuel signs off.
+
+### First-time account setup
+
+From the sign-in page, **Set up your account** is an invite-only screen. In a trusted local terminal, an administrator can run `node --env-file=.env.preview-invite scripts/generate-ops-invite.mjs <owner-email> <preview-origin>` with explicit `OPS_INVITE_SUPABASE_URL`, `OPS_INVITE_SUPABASE_SECRET`, and `OPS_INVITE_CONFIRM_PROJECT` (the selected Auth hostname) pointed at the correct environment. Keep this local env file out of Git. The script provisions a one-time invite; it doesn't grant permissions or send email.
+
+Before privately delivering the link, assign trusted `app_metadata.role=owner` to the returned Auth user with the Supabase Admin API and add that exact UUID to `OPS_AUTH_OWNER_IDS` on the intended deployment. Redeploy after the Vercel env change. The owner opens the private link, chooses a password, and can then enroll a passkey when enabled. Treat the link like a password. The setup page strips the invite from the address bar and only redeems it when the owner submits a password. Do not grant the owner role on a shared production project merely to test Preview.
