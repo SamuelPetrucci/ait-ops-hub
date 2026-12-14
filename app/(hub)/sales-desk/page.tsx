@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Bot, Hammer, Inbox, Send } from "lucide-react";
 import type { ReactNode } from "react";
@@ -8,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireOwner } from "@/lib/auth";
-import showcase from "@/lib/sales-builder-showcase.json";
+import { InteractionDesk } from "./interaction-desk";
+import { salesOpener } from "@/lib/sales-interactions";
 import { stageLabel } from "@/lib/constants";
 import { buildInProgress, buildLabel, salesDeskWindowStart, websiteBuilds } from "@/lib/sales-builds";
 
@@ -28,20 +28,15 @@ function words(value: string | null | undefined) {
 const isWebsiteTask = (title: string) => /\b(?:web ?site|landing page|visualizer|build animation|site redesign|site preview|site build|site mockup|web design)\b/i.test(title);
 const label = (title: string) => title.length > 150 ? title.slice(0, 147) + "…" : title;
 const isSent = (row: { status: string; sent_at: string | null }) => row.status === "sent" && !!row.sent_at;
-const builderOpener: Record<string, string> = {
-  weak_site: "I put together a website preview that makes it easier for homeowners to ask for a quote. Want to see it?",
-  visualizer: "I’m not pitching a site replacement. I’d like to show you how a build animation and visualizer could help clients picture the finished project.",
-  in_between: "I made a short preview to show how a clearer mobile site and project visuals could help homeowners take the next step. Want a quick look?",
-};
-
-export default async function SalesDeskPage() {
+export default async function SalesDeskPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
   const { supabase } = await requireOwner();
   const since = salesDeskWindowStart();
-  const [latest, qualified, tasks, roster, jarvisActivity, outreachQueue, outreachSent, inbox, buildFeed] = await Promise.all([
+  const [latest, qualified, tasks, roster, jarvisActivity, outreachQueue, outreachSent, inbox, demos, builders] = await Promise.all([
     supabase.from("prospects").select("id,company,city,stage,created_at", { count: "exact" })
       .gte("created_at", since).order("created_at", { ascending: false }).limit(6),
-    supabase.from("prospects").select("id,company,city,industry,outreach_angle,visit_opener,proposed_service,lead_score", { count: "exact" })
-      .eq("stage", "qualified").order("lead_score", { ascending: false, nullsFirst: false }).limit(8),
+    supabase.from("prospects").select("id,company,city,segment,sales_opener,demo_url,lead_score", { count: "exact" })
+      .eq("stage", "qualified").not("status", "in", "(not_interested,closed_won,closed_lost)").order("lead_score", { ascending: false, nullsFirst: false }).limit(8),
     supabase.from("tasks").select("id,title,status,assigned_agent,due_date,prospect_id")
       .in("status", ["not_started", "in_progress", "blocked"]).order("created_at", { ascending: false }).limit(100),
     supabase.from("agents").select("id,name,status,last_active_at,role").ilike("name", "%jarvis%").limit(10),
@@ -52,8 +47,13 @@ export default async function SalesDeskPage() {
     supabase.from("outreach_messages").select("id,prospect_id,subject,status,channel,sent_at")
       .eq("status", "sent").not("sent_at", "is", null).order("sent_at", { ascending: false }).limit(6),
     supabase.from("sms_messages").select("id", { count: "exact", head: true }).eq("direction", "inbound").gte("created_at", since),
-    websiteBuilds(),
+    supabase.from("prospects").select("id,company,demo_url,demo_built_at,demo_vercel_project").not("demo_url", "is", null)
+      .order("demo_built_at", { ascending: false, nullsFirst: false }).limit(48),
+    supabase.from("prospects").select("id,company,city,contact,status,stage,segment,sales_opener,demo_url")
+      .eq("segment", "builder").neq("stage", "do_not_contact").not("status", "in", "(not_interested,closed_won,closed_lost)")
+      .order("demo_built_at", { ascending: false, nullsFirst: false }).limit(24),
   ]);
+  const buildFeed = await websiteBuilds(demos.data ?? []);
   const websiteTasks = (tasks.data ?? []).filter((row) => isWebsiteTask(row.title)).slice(0, 8);
   const sent = (outreachSent.data ?? []).filter(isSent);
   const queued = outreachQueue.data ?? [];
@@ -73,7 +73,10 @@ export default async function SalesDeskPage() {
         <h1 className="font-display text-3xl font-semibold sm:text-4xl">Sales Desk</h1>
         <p className="max-w-xl text-sm text-muted-foreground">See what Jarvis has logged, what’s being built, who’s ready for outreach, and what was actually sent.</p>
         <div className="flex flex-wrap gap-2 pt-1">
-          <Button asChild className="min-h-10"><Link href="#talking-points">Talking points</Link></Button>
+          <Button asChild className="min-h-10"><Link href="#history">Interaction timeline</Link></Button>
+          <Button asChild variant="outline" className="min-h-10"><Link href="#follow-up-queue">Follow-ups</Link></Button>
+          <Button asChild variant="outline" className="min-h-10"><Link href="/prospect-map">Sales map</Link></Button>
+          <Button asChild variant="outline" className="min-h-10"><Link href="#talking-points">Talking points</Link></Button>
           <Button asChild variant="outline" className="min-h-10"><Link href="#builder-pitches">Builder pitches</Link></Button>
           <Button asChild variant="outline" className="min-h-10"><Link href="/crm">All leads</Link></Button>
           <Button asChild variant="outline" className="min-h-10"><Link href="/pricing">Pricing</Link></Button>
@@ -81,17 +84,18 @@ export default async function SalesDeskPage() {
         </div>
       </div>
     </header>
+    <InteractionDesk params={params} />
     <SalesResearch />
     <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
       <Metric label="Leads added · 7 days" value={latest.error ? "—" : latest.count ?? 0} />
       <Metric label="Qualified leads" value={qualified.error ? "—" : qualified.count ?? 0} />
       <Metric label="Inbound texts · 7 days" value={inbox.error ? "—" : inbox.count ?? 0} />
-      <Metric label={buildFeed.live ? "Previews building" : "Known preview sites"} value={buildFeed.live
-        ? buildFeed.sites.filter((row) => buildInProgress(row.state)).length : buildFeed.sites.length} />
+      <Metric label={buildFeed.some((row) => !!row.state) ? "Previews building" : "Recorded preview sites"} value={demos.error ? "—" : buildFeed.some((row) => !!row.state)
+        ? buildFeed.filter((row) => buildInProgress(row.state)).length : buildFeed.length} />
     </div>
     <div className="grid min-w-0 gap-4 lg:grid-cols-2">
       <Panel title="Jarvis" icon={<Bot className="size-4" />}>
-        <p className="text-xs text-muted-foreground">Activity recorded in Ops Hub. Live Jarvis agent actions are not connected.</p>
+        <p className="text-xs text-muted-foreground">Activity recorded in Ops Hub. New external events appear in the timeline after their agent posts them to Ops Hub.</p>
         {roster.error || jarvisActivity.error ? <Empty>Some agent information could not be loaded.</Empty> : null}
         {jarvis ? <div><Badge variant="outline">{words(jarvis.status)} · roster status</Badge>
           <p className="mt-1 text-xs text-muted-foreground">Last recorded activity: {when(jarvis.last_active_at ?? jarvisActivity.data?.[0]?.created_at)}</p></div>
@@ -125,15 +129,11 @@ export default async function SalesDeskPage() {
           </li>)}</ul>}
       <div className="flex flex-wrap items-baseline justify-between gap-2 pt-1">
         <h3 className="font-semibold">Website previews</h3>
-        <p className="text-xs text-muted-foreground">{buildFeed.live ? "Vercel status · refreshes about every minute"
-          : `Vercel snapshot · checked ${when(buildFeed.checkedAt)}${buildFeed.unavailable ? " · live status partly unavailable" : " · live sync not configured"}`}</p>
+        <p className="text-xs text-muted-foreground">From prospect records. Live Vercel status shows when available.</p>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{buildFeed.sites.map((site) =>
+      {demos.error ? <Empty>Preview records could not be loaded.</Empty> : !buildFeed.length && <Empty>No demos recorded yet.</Empty>}
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{buildFeed.map((site) =>
         <article key={site.id} className="flex min-w-0 flex-col gap-2 rounded-lg border p-2.5">
-          {showcase.some((row) => row.id === site.slug) && <div className="relative aspect-video overflow-hidden rounded-md bg-muted">
-            <Image src={`/builder-previews/${site.slug}.webp`} alt={`${site.name} website preview`} fill
-              sizes="(max-width: 640px) 100vw, 25vw" className="object-cover object-top" />
-          </div>}
           <div className="flex flex-wrap items-center justify-between gap-1"><h4 className="break-words font-medium">{site.name}</h4>
             <Badge variant="secondary">{buildLabel(site.state)}</Badge></div>
           <p className="text-xs text-muted-foreground">{when(site.builtAt)}</p>
@@ -148,10 +148,7 @@ export default async function SalesDeskPage() {
         {qualified.error ? <Empty>The qualified-lead list could not be loaded.</Empty>
           : !qualified.data?.length ? <Empty>No leads are marked Qualified yet.</Empty>
           : <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{qualified.data.map((row) => {
-            const note = label(row.visit_opener?.trim() || row.outreach_angle?.trim() || (
-              row.proposed_service ? `Hi, I’m Samuel with AI Transformation. Would a quick look at ${row.proposed_service.trim()} be useful for your team?`
-                : "Hi, I’m Samuel with AI Transformation. What would make it easier for a new customer to find you and ask for a quote?"
-            ));
+            const note = salesOpener(row);
             return <article key={row.id} className="grid min-w-0 gap-2 rounded-lg border p-3">
               <Link className="w-fit break-words font-semibold text-primary hover:underline" href={`/companies/${row.id}`}>{row.company}</Link>
               <p className="break-words text-sm">{note}</p><CopyTalkingPoint text={note} />
@@ -159,16 +156,16 @@ export default async function SalesDeskPage() {
           })}</div>}
         <h3 id="builder-pitches" className="scroll-mt-32 pt-1 font-semibold">Builder preview pitches</h3>
         <p className="text-sm text-muted-foreground">Saved pitch references only. Check the current business contact and CRM status before reaching out.</p>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{showcase.map((row) => {
-            const opener = builderOpener[row.pitch_track] ?? builderOpener.in_between;
+        {builders.error ? <Empty>Builder prospects could not be loaded.</Empty> : !builders.data?.length ? <Empty>No active builder prospects yet.</Empty> :
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{builders.data.map((row) => {
+            const opener = salesOpener(row);
             return <article key={row.id} className="grid min-w-0 gap-2 rounded-lg border p-3">
-              <div className="flex flex-wrap items-center gap-2"><h4 className="font-semibold">{row.business_name}</h4>
-                {row.town && <Badge variant="outline">{row.town}</Badge>}</div>
-              <p className="break-words text-xs text-muted-foreground">{row.phone} · {row.email} ({row.email_verified ? "published email" : "verify email"})</p>
-              <p className="text-xs text-muted-foreground">Research hook: {row.hook}</p>
+              <div className="flex flex-wrap items-center gap-2"><Link className="break-words font-semibold text-primary hover:underline" href={`/sales-desk?prospect=${row.id}#history`}>{row.company}</Link>
+                {row.city && <Badge variant="outline">{row.city}</Badge>}</div>
+              {row.contact && <p className="break-words text-xs text-muted-foreground">{row.contact}</p>}
               <p className="text-sm">{opener}</p><CopyTalkingPoint text={opener} />
             </article>;
-          })}</div>
+          })}</div>}
       </Panel>
     </div>
     <Panel title="Outreach" icon={<Send className="size-4" />}>

@@ -3,6 +3,8 @@ import { SESSION_COOKIE, sessionValid } from "@/lib/session";
 
 export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
+  // Integration requests authenticate inside the route, not with a browser session.
+  if (path === "/api/ingest") return NextResponse.next();
   const isPublic =
     path === "/login" ||
     path.startsWith("/login/") ||
