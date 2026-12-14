@@ -1,4 +1,7 @@
 export type MappedProspect = {
+  status?: string | null;
+  segment?: string | null;
+  demo_url?: string | null;
   id: string;
   company: string;
   contact: string | null;
@@ -21,6 +24,9 @@ export type MappedProspect = {
 };
 
 export type UnmappedProspect = {
+  status?: string | null;
+  segment?: string | null;
+  demo_url?: string | null;
   id: string;
   company: string;
   city: string | null;

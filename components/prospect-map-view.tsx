@@ -64,6 +64,7 @@ type ProspectMapViewProps = {
   savedRoutes: SavedRoute[];
   scope?: ProspectScope;
   initialFilters?: CrmFilters;
+  salesFilters?: boolean;
 };
 
 function mapFiltersFromCrm(initial?: CrmFilters): ProspectMapFilters {
@@ -90,6 +91,7 @@ export function ProspectMapView({
   savedRoutes,
   scope = "leads",
   initialFilters,
+  salesFilters = false,
 }: ProspectMapViewProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -154,14 +156,14 @@ export function ProspectMapView({
   const filteredProspects = useMemo(() => {
     return mapped.filter((p) =>
       matchesMapFilters(p, filters, (stage) =>
-        stageAllowed(stage, scope, {
+        salesFilters && scope === "all" && !filters.stage && !filters.stageGroup ? true : stageAllowed(stage, scope, {
           stage: filters.stage,
           stageGroup: filters.stageGroup,
           includeDnc: initialFilters?.includeDnc || "",
         }),
       ),
     );
-  }, [mapped, filters, scope, initialFilters?.includeDnc]);
+  }, [mapped, filters, scope, initialFilters?.includeDnc, salesFilters]);
 
   const sortedProspects = useMemo(() => {
     const sorted = [...filteredProspects].sort((a, b) => {
@@ -237,7 +239,8 @@ export function ProspectMapView({
   }, [dayPlan, plannedRoute]);
 
   const handleBuildDayPlan = (fromSelection: boolean) => {
-    const pool = fromSelection && selectedProspects.length > 0 ? selectedProspects : filteredProspects;
+    const pool = (fromSelection && selectedProspects.length > 0 ? selectedProspects : filteredProspects)
+      .filter((p) => !salesFilters || (p.stage !== "do_not_contact" && !["not_interested", "closed_lost", "closed_won"].includes(p.status ?? "")));
     if (pool.length === 0) {
       setPlannerMessage("No mapped prospects in the current filter. Discover or clear filters first.");
       setDayPlan(null);
@@ -890,7 +893,7 @@ export function ProspectMapView({
               {unmapped.slice(0, 20).map((p) => (
                 <Link
                   key={p.id}
-                  href={`/companies/${p.id}`}
+                  href={p.status ? `/sales-desk?prospect=${p.id}#history` : `/companies/${p.id}`}
                   className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1 text-xs hover:bg-muted/80"
                 >
                   {p.company}

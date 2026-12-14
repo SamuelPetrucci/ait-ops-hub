@@ -1,5 +1,7 @@
 "use client";
 
+import { salesLink, salesStatusLabel } from "@/lib/sales-interactions";
+
 import { useEffect, useMemo } from "react";
 import {
   MapContainer,
@@ -20,7 +22,7 @@ import { ProspectScoreSelect } from "@/components/prospect-score-select";
 import { PROSPECT_STAGES } from "@/lib/constants";
 import { stageLabel } from "@/lib/crm";
 import type { DiscoveredBusiness } from "@/lib/discovery/overpass";
-import { matchesMapFilters, type MappedProspect, type ProspectMapFilters, type RouteInfo } from "@/lib/prospect-map";
+import { matchesMapFilters, type MappedProspect, type ProspectMapFilters, type RouteInfo, type UnmappedProspect } from "@/lib/prospect-map";
 import {
   getProspectGroupFromStage,
   getProspectStageHex,
@@ -148,7 +150,7 @@ type PlannedStop = {
 
 type ProspectMapProps = {
   prospects: MappedProspect[];
-  unmapped: { id: string; company: string; city: string | null; region: string | null }[];
+  unmapped: UnmappedProspect[];
   filters: ProspectMapFilters;
   routes: RouteInfo[];
   showRoutes: boolean;
@@ -340,7 +342,7 @@ export function ProspectMapClient({
                     </Link>
                     <div className="flex flex-wrap gap-1">
                       <Badge variant="outline" className="text-xs">
-                        {stageLabel(prospect.stage)}
+                        {prospect.status ? salesStatusLabel(prospect.status) : stageLabel(prospect.stage)}
                       </Badge>
                       {prospect.industry && (
                         <Badge variant="secondary" className="text-xs">
@@ -351,6 +353,11 @@ export function ProspectMapClient({
                     <p className="text-xs text-muted-foreground">
                       {[prospect.city, prospect.region].filter(Boolean).join(", ")}
                     </p>
+                    {prospect.status && <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                      {prospect.segment && <span className="capitalize">{prospect.segment}</span>}
+                      <Link href={`/sales-desk?prospect=${prospect.id}#history`} className="underline">Interaction history</Link>
+                      {salesLink(prospect.demo_url) && <a href={salesLink(prospect.demo_url)!} target="_blank" rel="noopener noreferrer" className="underline">Open demo</a>}
+                    </div>}
                     {prospect.website && (
                       <p className="text-xs">
                         <a
