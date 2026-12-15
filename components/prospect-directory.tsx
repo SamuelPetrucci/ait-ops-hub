@@ -120,9 +120,10 @@ export async function ProspectDirectory({
   ]) : [{ data: [] }, { data: [] }, { data: [] }];
   const contactById = new Map<string, { email: string | null; phone: string | null }>();
   for (const contact of contacts.data ?? []) {
-    if (!contactById.has(contact.prospect_id) && (contact.email || contact.phone)) {
-      contactById.set(contact.prospect_id, { email: contact.email, phone: contact.phone });
-    }
+    const available = contactById.get(contact.prospect_id);
+    const email = available?.email || contact.email;
+    const phone = available?.phone || contact.phone;
+    if (email || phone) contactById.set(contact.prospect_id, { email, phone });
   }
   const lastTouch = new Map<string, string>();
   for (const touch of [
@@ -335,9 +336,9 @@ export async function ProspectDirectory({
                         {row.company}
                       </Link>
                       {row.contact && <p className="mt-0.5 text-xs text-muted-foreground">{row.contact}</p>}
-                      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
-                        {contact?.email && <a className="break-all text-primary hover:underline" href={`mailto:${contact.email}`}>{contact.email}</a>}
-                        {phoneHref && <a className="text-primary hover:underline" href={`tel:${phoneHref}`}>{contact?.phone}</a>}
+                      <div role="group" aria-label={`${row.company} contact methods`} className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                        {contact?.email && <a title={`Email contact at ${row.company}`} className="break-all text-primary hover:underline" href={`mailto:${contact.email}`}>{contact.email}</a>}
+                        {phoneHref && <a title={`Call contact at ${row.company}`} className="text-primary hover:underline" href={`tel:${phoneHref}`}>{contact?.phone}</a>}
                         <SiteLink website={row.website} className="max-w-full break-all text-primary hover:underline" />
                       </div>
                     </TableCell>
