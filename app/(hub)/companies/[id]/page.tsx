@@ -235,7 +235,7 @@ export default async function CompanyPage({
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>Timeline</CardTitle>
+              <CardTitle>Activity timeline</CardTitle>
               <CardDescription>Outreach, notes, tasks, approvals, and status changes.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
@@ -255,12 +255,12 @@ export default async function CompanyPage({
         <div className="flex flex-col gap-4">
           <Card>
             <CardHeader>
-              <CardTitle>Quick actions</CardTitle>
+              <CardTitle>Contact and follow-up</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <form action={logTouch} className="flex flex-col gap-2">
+              <form id="log-contact" action={logTouch} className="scroll-mt-24 flex flex-col gap-2">
                 <input type="hidden" name="prospect_id" value={id} />
-                <Textarea name="body" placeholder="Call or note" required aria-label="Note" />
+                <Textarea name="body" placeholder="What happened? For a text or email sent outside Ops Hub, note when and what you sent." required aria-label="Note" />
                 <div className="flex gap-2">
                   <Button type="submit" name="kind" value="note" variant="outline">
                     Log note

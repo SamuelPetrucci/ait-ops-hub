@@ -9,10 +9,6 @@ import {
 } from "@/lib/crm";
 
 const SCOPES: ProspectScope[] = ["leads", "clients", "all"];
-const VIEWS: { id: CrmView; label: string }[] = [
-  { id: "list", label: "List" },
-  { id: "map", label: "Map" },
-];
 
 export function CrmChrome({
   scope,
@@ -43,16 +39,6 @@ export function CrmChrome({
         </div>
         <div className="flex flex-wrap gap-2">
           <Segmented>
-            {VIEWS.map((entry) => (
-              <Segment
-                key={entry.id}
-                href={crmHref({ scope, view: entry.id, filters })}
-                active={view === entry.id}
-                label={entry.label}
-              />
-            ))}
-          </Segmented>
-          <Segmented>
             {SCOPES.map((entry) => (
               <Segment
                 key={entry}
@@ -72,6 +58,12 @@ export function CrmChrome({
               />
             ))}
           </Segmented>
+          <Link
+            href={crmHref({ scope, view: view === "list" ? "map" : "list", filters })}
+            className="inline-flex min-h-9 items-center rounded-full px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            {view === "list" ? "View map" : "Back to list"}
+          </Link>
         </div>
       </div>
       {children}

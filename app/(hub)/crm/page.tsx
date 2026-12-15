@@ -35,12 +35,12 @@ export default async function CrmPage({
   const title = view === "map" ? "Sales map" : SCOPE_LABELS[scope];
   const description =
     view === "map"
-      ? "Filter by every pipeline status — Researched through Delivered, plus Lost."
+      ? "See where your leads and clients are located."
       : scope === "clients"
-        ? "Audit paid, won, and delivered companies."
+        ? "Manage current and past clients."
         : scope === "all"
-          ? "Full pipeline statuses available to filter: Researched → Delivered, Lost, DNC."
-          : "Filter by Researched, Qualified, Draft, Sent, Replied, Meeting, Proposal, Won, and more.";
+          ? "Browse all companies in the pipeline."
+          : "Find a company, update its status, or check who needs a follow-up.";
 
   return (
     <CrmChrome scope={scope} view={view} filters={filters} title={title} description={description}>
