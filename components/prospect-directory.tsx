@@ -166,26 +166,26 @@ export async function ProspectDirectory({
       <form method="get" action={base} className="space-y-2 rounded-xl border bg-card p-3">
         {scope !== "leads" ? <input type="hidden" name="scope" value={scope} /> : null}
         <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
-        <Input
-          name="q"
-          defaultValue={filters.q}
-          placeholder="Search companies"
-          aria-label="Search"
-          className="col-span-2 min-w-0 sm:col-span-1"
-        />
-        <select
-          name="stage"
-          defaultValue={filters.stage}
-          aria-label="Pipeline stage"
-          className="h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2 text-sm"
-        >
-          <option value="">All pipeline stages</option>
-          {pipelineStages.map((stage) => (
-            <option key={stage} value={stage}>
-              {stageLabel(stage)} ({stageCounts.get(stage) || 0})
-            </option>
-          ))}
-        </select>
+          <Input
+            name="q"
+            defaultValue={filters.q}
+            placeholder="Search companies"
+            aria-label="Search"
+            className="col-span-2 min-w-0 sm:col-span-1"
+          />
+          <select
+            name="stage"
+            defaultValue={filters.stage}
+            aria-label="Pipeline stage"
+            className="h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2 text-sm"
+          >
+            <option value="">All pipeline stages</option>
+            {pipelineStages.map((stage) => (
+              <option key={stage} value={stage}>
+                {stageLabel(stage)} ({stageCounts.get(stage) || 0})
+              </option>
+            ))}
+          </select>
           <Button type="submit" className="min-h-9">Apply</Button>
         </div>
         <details
@@ -194,59 +194,59 @@ export async function ProspectDirectory({
         >
           <summary className="cursor-pointer px-1 text-sm font-medium">More filters</summary>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
-        <select
-          name="industry"
-          defaultValue={filters.industry}
-          aria-label="Niche"
-          className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
-        >
-          <option value="">All niches</option>
-          {industryOptions.map((industry) => (
-            <option key={industry} value={industry}>
-              {industry} ({industryCounts.get(industry) || 0})
-            </option>
-          ))}
-        </select>
-        <Input
-          name="score"
-          defaultValue={filters.score}
-          placeholder="Min score"
-          inputMode="decimal"
-          aria-label="Minimum score"
-        />
-        <select
-          name="followUp"
-          defaultValue={filters.followUp}
-          className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
-          aria-label="Follow-up"
-        >
-          {FOLLOW_UP_OPTIONS.map((option) => (
-            <option key={option.value || "any-empty"} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        {ownerOptions.length > 0 ? (
-          <select
-            name="owner"
-            defaultValue={filters.owner}
-            className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
-            aria-label="Owner"
-          >
-            <option value="">Any owner</option>
-            {ownerOptions.map((name) => (
-              <option key={name} value={name}>
-                {name} ({ownerCounts.get(name) || 0})
-              </option>
-            ))}
-          </select>
-        ) : null}
-        {scope === "leads" || scope === "all" ? (
-          <label className="col-span-2 flex items-center gap-2 text-sm text-muted-foreground sm:col-span-1">
-            <input type="checkbox" name="includeDnc" value="1" defaultChecked={filters.includeDnc === "1"} />
-            Include DNC
-          </label>
-        ) : null}
+            <select
+              name="industry"
+              defaultValue={filters.industry}
+              aria-label="Niche"
+              className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
+            >
+              <option value="">All niches</option>
+              {industryOptions.map((industry) => (
+                <option key={industry} value={industry}>
+                  {industry} ({industryCounts.get(industry) || 0})
+                </option>
+              ))}
+            </select>
+            <Input
+              name="score"
+              defaultValue={filters.score}
+              placeholder="Min score"
+              inputMode="decimal"
+              aria-label="Minimum score"
+            />
+            <select
+              name="followUp"
+              defaultValue={filters.followUp}
+              className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
+              aria-label="Follow-up"
+            >
+              {FOLLOW_UP_OPTIONS.map((option) => (
+                <option key={option.value || "any-empty"} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            {ownerOptions.length > 0 ? (
+              <select
+                name="owner"
+                defaultValue={filters.owner}
+                className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
+                aria-label="Owner"
+              >
+                <option value="">Any owner</option>
+                {ownerOptions.map((name) => (
+                  <option key={name} value={name}>
+                    {name} ({ownerCounts.get(name) || 0})
+                  </option>
+                ))}
+              </select>
+            ) : null}
+            {scope === "leads" || scope === "all" ? (
+              <label className="col-span-2 flex items-center gap-2 text-sm text-muted-foreground sm:col-span-1">
+                <input type="checkbox" name="includeDnc" value="1" defaultChecked={filters.includeDnc === "1"} />
+                Include DNC
+              </label>
+            ) : null}
           </div>
         </details>
       </form>
@@ -254,53 +254,53 @@ export async function ProspectDirectory({
       <details className="rounded-xl border px-3 py-2">
         <summary className="cursor-pointer text-sm font-medium">Saved views</summary>
         <div className="mt-3 space-y-3">
-      {(views ?? []).length > 0 ? (
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-          {(views ?? []).map((view) => {
-            const viewFilters = (view.filters || {}) as Record<string, string>;
-            const href = crmHref({
-              scope,
-              view: "list",
-              filters: {
-                q: viewFilters.q || "",
-                stage: viewFilters.stage || "",
-                stageGroup: viewFilters.stageGroup || "",
-                industry: viewFilters.industry || "",
-                score: viewFilters.score || "",
-                followUp: viewFilters.followUp || "",
-                owner: viewFilters.owner || "",
-                includeDnc: viewFilters.includeDnc || "",
-                town: viewFilters.town || "",
-                routeId: viewFilters.routeId || "",
-                maxDistance: viewFilters.maxDistance || "",
-              },
-            });
-            return (
-              <div key={view.id} className="flex shrink-0 items-center gap-1">
-                <Button variant="outline" size="sm" asChild>
-                  <Link href={href}>{view.name}</Link>
-                </Button>
-                <form action={deleteView}>
-                  <input type="hidden" name="id" value={view.id} />
-                  <input type="hidden" name="return_to" value={crmHref({ scope })} />
-                  <Button type="submit" variant="ghost" size="sm" aria-label={`Delete ${view.name}`}>
-                    ×
-                  </Button>
-                </form>
-              </div>
-            );
-          })}
-        </div>
-      ) : null}
-      <form action={saveView} className="flex flex-wrap items-center gap-2">
-        <input type="hidden" name="resource" value="prospects" />
-        <input type="hidden" name="filters" value={JSON.stringify(filters)} />
-        <input type="hidden" name="return_to" value={crmHref({ scope })} />
-        <Input name="name" placeholder="Save this view" className="max-w-xs" aria-label="View name" />
-        <Button type="submit" variant="outline">
-          Save view
-        </Button>
-      </form>
+          {(views ?? []).length > 0 ? (
+            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+              {(views ?? []).map((view) => {
+                const viewFilters = (view.filters || {}) as Record<string, string>;
+                const href = crmHref({
+                  scope,
+                  view: "list",
+                  filters: {
+                    q: viewFilters.q || "",
+                    stage: viewFilters.stage || "",
+                    stageGroup: viewFilters.stageGroup || "",
+                    industry: viewFilters.industry || "",
+                    score: viewFilters.score || "",
+                    followUp: viewFilters.followUp || "",
+                    owner: viewFilters.owner || "",
+                    includeDnc: viewFilters.includeDnc || "",
+                    town: viewFilters.town || "",
+                    routeId: viewFilters.routeId || "",
+                    maxDistance: viewFilters.maxDistance || "",
+                  },
+                });
+                return (
+                  <div key={view.id} className="flex shrink-0 items-center gap-1">
+                    <Button variant="outline" size="sm" asChild>
+                      <Link href={href}>{view.name}</Link>
+                    </Button>
+                    <form action={deleteView}>
+                      <input type="hidden" name="id" value={view.id} />
+                      <input type="hidden" name="return_to" value={crmHref({ scope })} />
+                      <Button type="submit" variant="ghost" size="sm" aria-label={`Delete ${view.name}`}>
+                        ×
+                      </Button>
+                    </form>
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+          <form action={saveView} className="flex flex-wrap items-center gap-2">
+            <input type="hidden" name="resource" value="prospects" />
+            <input type="hidden" name="filters" value={JSON.stringify(filters)} />
+            <input type="hidden" name="return_to" value={crmHref({ scope })} />
+            <Input name="name" placeholder="Save this view" className="max-w-xs" aria-label="View name" />
+            <Button type="submit" variant="outline">
+              Save view
+            </Button>
+          </form>
         </div>
       </details>
 
@@ -329,38 +329,38 @@ export async function ProspectDirectory({
                 const phoneHref = contact?.phone?.replace(/[^\d+]/g, "");
                 const touchedAt = lastTouch.get(row.id);
                 return (
-                <TableRow key={row.id}>
-                  <TableCell className="min-w-0 max-w-[15rem] whitespace-normal align-top">
-                    <Link href={`/companies/${row.id}`} className="font-medium hover:underline">
-                      {row.company}
-                    </Link>
-                    {row.contact && <p className="mt-0.5 text-xs text-muted-foreground">{row.contact}</p>}
-                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
-                      {contact?.email && <a className="break-all text-primary hover:underline" href={`mailto:${contact.email}`}>{contact.email}</a>}
-                      {phoneHref && <a className="text-primary hover:underline" href={`tel:${phoneHref}`}>{contact.phone}</a>}
-                      <SiteLink website={row.website} className="max-w-full break-all text-primary hover:underline" />
-                    </div>
-                  </TableCell>
-                  <TableCell className="align-top">
-                    <ProspectStageSelect id={row.id} stage={row.stage} compact />
-                    <div className="mt-1 space-y-1 text-xs text-muted-foreground">
-                      {touchedAt ? <p>Last call or send: {formatWhen(touchedAt)}</p> : null}
-                      <Link href={`/companies/${row.id}#log-contact`} className="text-primary hover:underline">Log contact or note</Link>
-                    </div>
-                  </TableCell>
-                  <TableCell className="hidden align-top md:table-cell">{row.industry || "—"}</TableCell>
-                  <TableCell className="hidden align-top sm:table-cell">
-                    <ProspectScoreSelect id={row.id} score={row.lead_score} compact />
-                  </TableCell>
-                  <TableCell className="hidden align-top lg:table-cell">
-                    <span className={row.next_follow_up_due && row.next_follow_up_due < today ? "text-amber-600" : ""}>
-                      {formatWhen(row.next_follow_up_due)}
-                    </span>
-                  </TableCell>
-                  {ownerOptions.length > 0 ? (
-                    <TableCell className="hidden align-top xl:table-cell">{row.deal_owner || "—"}</TableCell>
-                  ) : null}
-                </TableRow>
+                  <TableRow key={row.id}>
+                    <TableCell className="min-w-0 max-w-[15rem] whitespace-normal align-top">
+                      <Link href={`/companies/${row.id}`} className="font-medium hover:underline">
+                        {row.company}
+                      </Link>
+                      {row.contact && <p className="mt-0.5 text-xs text-muted-foreground">{row.contact}</p>}
+                      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                        {contact?.email && <a className="break-all text-primary hover:underline" href={`mailto:${contact.email}`}>{contact.email}</a>}
+                        {phoneHref && <a className="text-primary hover:underline" href={`tel:${phoneHref}`}>{contact?.phone}</a>}
+                        <SiteLink website={row.website} className="max-w-full break-all text-primary hover:underline" />
+                      </div>
+                    </TableCell>
+                    <TableCell className="align-top">
+                      <ProspectStageSelect id={row.id} stage={row.stage} compact />
+                      <div className="mt-1 space-y-1 text-xs text-muted-foreground">
+                        {touchedAt ? <p>Last call or send: {formatWhen(touchedAt)}</p> : null}
+                        <Link href={`/companies/${row.id}#log-contact`} className="text-primary hover:underline">Log contact or note</Link>
+                      </div>
+                    </TableCell>
+                    <TableCell className="hidden align-top md:table-cell">{row.industry || "—"}</TableCell>
+                    <TableCell className="hidden align-top sm:table-cell">
+                      <ProspectScoreSelect id={row.id} score={row.lead_score} compact />
+                    </TableCell>
+                    <TableCell className="hidden align-top lg:table-cell">
+                      <span className={row.next_follow_up_due && row.next_follow_up_due < today ? "text-amber-600" : ""}>
+                        {formatWhen(row.next_follow_up_due)}
+                      </span>
+                    </TableCell>
+                    {ownerOptions.length > 0 ? (
+                      <TableCell className="hidden align-top xl:table-cell">{row.deal_owner || "—"}</TableCell>
+                    ) : null}
+                  </TableRow>
                 );
               })}
             </TableBody>
