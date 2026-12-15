@@ -98,16 +98,12 @@ export async function ProspectDirectory({
   const industryCounts = new Map<string, number>();
   const ownerCounts = new Map<string, number>();
   let dueCount = 0;
-  let overdueCount = 0;
-  let scoredHot = 0;
   for (const row of facetRows ?? []) {
     if (row.industry) industryCounts.set(row.industry, (industryCounts.get(row.industry) || 0) + 1);
     if (row.deal_owner) ownerCounts.set(row.deal_owner, (ownerCounts.get(row.deal_owner) || 0) + 1);
     if (row.next_follow_up_due) {
       if (row.next_follow_up_due <= today) dueCount += 1;
-      if (row.next_follow_up_due < today) overdueCount += 1;
     }
-    if (Number(row.lead_score) >= 50) scoredHot += 1;
   }
   const industryOptions = [...industryCounts.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
@@ -138,93 +134,30 @@ export async function ProspectDirectory({
 
       <Flash error={errorMessage} />
 
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-        <QuickChip href={clearHref} active={!hasFilters} label="All" count={facetRows?.length || 0} />
+      <div className="flex flex-wrap gap-2">
         <QuickChip
           href={chipHref({ followUp: "due", stage: "", stageGroup: "", score: "" })}
           active={filters.followUp === "due" && !filters.stage}
           label="Needs follow-up"
           count={dueCount}
         />
-        <QuickChip
-          href={chipHref({ followUp: "overdue", stage: "", stageGroup: "", score: "" })}
-          active={filters.followUp === "overdue" && !filters.stage}
-          label="Overdue"
-          count={overdueCount}
-        />
-        <QuickChip
-          href={chipHref({ score: "50", followUp: "", stage: "", stageGroup: "" })}
-          active={filters.score === "50" && !filters.stage}
-          label="Score 50+"
-          count={scoredHot}
-        />
       </div>
 
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Pipeline stages">
-        {pipelineStages.map((stage) => (
-          <QuickChip
-            key={stage}
-            href={chipHref({ stage, stageGroup: "", followUp: "", score: "" })}
-            active={filters.stage === stage}
-            label={stageLabel(stage)}
-            count={stageCounts.get(stage) || 0}
-          />
-        ))}
-      </div>
-
-      {(views ?? []).length > 0 ? (
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-          {(views ?? []).map((view) => {
-            const viewFilters = (view.filters || {}) as Record<string, string>;
-            const href = crmHref({
-              scope,
-              view: "list",
-              filters: {
-                q: viewFilters.q || "",
-                stage: viewFilters.stage || "",
-                stageGroup: viewFilters.stageGroup || "",
-                industry: viewFilters.industry || "",
-                score: viewFilters.score || "",
-                followUp: viewFilters.followUp || "",
-                owner: viewFilters.owner || "",
-                includeDnc: viewFilters.includeDnc || "",
-                town: viewFilters.town || "",
-                routeId: viewFilters.routeId || "",
-                maxDistance: viewFilters.maxDistance || "",
-              },
-            });
-            return (
-              <div key={view.id} className="flex shrink-0 items-center gap-1">
-                <Button variant="outline" size="sm" asChild>
-                  <Link href={href}>{view.name}</Link>
-                </Button>
-                <form action={deleteView}>
-                  <input type="hidden" name="id" value={view.id} />
-                  <input type="hidden" name="return_to" value={crmHref({ scope })} />
-                  <Button type="submit" variant="ghost" size="sm" aria-label={`Delete ${view.name}`}>
-                    ×
-                  </Button>
-                </form>
-              </div>
-            );
-          })}
-        </div>
-      ) : null}
-
-      <form method="get" action={base} className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+      <form method="get" action={base} className="space-y-2 rounded-xl border bg-card p-3">
         {scope !== "leads" ? <input type="hidden" name="scope" value={scope} /> : null}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
         <Input
           name="q"
           defaultValue={filters.q}
-          placeholder="Search"
+          placeholder="Search companies"
           aria-label="Search"
-          className="col-span-2 sm:col-span-1"
+          className="col-span-2 min-w-0 sm:col-span-1"
         />
         <select
           name="stage"
           defaultValue={filters.stage}
           aria-label="Pipeline stage"
-          className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
+          className="h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2 text-sm"
         >
           <option value="">All pipeline stages</option>
           {pipelineStages.map((stage) => (
@@ -233,6 +166,14 @@ export async function ProspectDirectory({
             </option>
           ))}
         </select>
+          <Button type="submit" className="min-h-9">Apply</Button>
+        </div>
+        <details
+          open={Boolean(filters.industry || filters.score || filters.followUp || filters.owner || filters.includeDnc)}
+          className="border-t pt-2"
+        >
+          <summary className="cursor-pointer px-1 text-sm font-medium">More filters</summary>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
         <select
           name="industry"
           defaultValue={filters.industry}
@@ -286,11 +227,51 @@ export async function ProspectDirectory({
             Include DNC
           </label>
         ) : null}
-        <Button type="submit" className="col-span-2 sm:col-span-1">
-          Apply
-        </Button>
+          </div>
+        </details>
       </form>
 
+      <details className="rounded-xl border px-3 py-2">
+        <summary className="cursor-pointer text-sm font-medium">Saved views</summary>
+        <div className="mt-3 space-y-3">
+      {(views ?? []).length > 0 ? (
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+          {(views ?? []).map((view) => {
+            const viewFilters = (view.filters || {}) as Record<string, string>;
+            const href = crmHref({
+              scope,
+              view: "list",
+              filters: {
+                q: viewFilters.q || "",
+                stage: viewFilters.stage || "",
+                stageGroup: viewFilters.stageGroup || "",
+                industry: viewFilters.industry || "",
+                score: viewFilters.score || "",
+                followUp: viewFilters.followUp || "",
+                owner: viewFilters.owner || "",
+                includeDnc: viewFilters.includeDnc || "",
+                town: viewFilters.town || "",
+                routeId: viewFilters.routeId || "",
+                maxDistance: viewFilters.maxDistance || "",
+              },
+            });
+            return (
+              <div key={view.id} className="flex shrink-0 items-center gap-1">
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={href}>{view.name}</Link>
+                </Button>
+                <form action={deleteView}>
+                  <input type="hidden" name="id" value={view.id} />
+                  <input type="hidden" name="return_to" value={crmHref({ scope })} />
+                  <Button type="submit" variant="ghost" size="sm" aria-label={`Delete ${view.name}`}>
+                    ×
+                  </Button>
+                </form>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
       <form action={saveView} className="flex flex-wrap items-center gap-2">
         <input type="hidden" name="resource" value="prospects" />
         <input type="hidden" name="filters" value={JSON.stringify(filters)} />
@@ -300,6 +281,8 @@ export async function ProspectDirectory({
           Save view
         </Button>
       </form>
+        </div>
+      </details>
 
       {(data ?? []).length === 0 ? (
         <p className="rounded-xl bg-card px-4 py-8 text-center text-sm text-muted-foreground ring-1 ring-foreground/10">
