@@ -112,6 +112,26 @@ export async function ProspectDirectory({
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .map(([name]) => name);
 
+  const ids = (data ?? []).map((row) => row.id);
+  const [contacts, calls, sends] = ids.length ? await Promise.all([
+    supabase.from("contacts").select("prospect_id,email,phone,is_primary").in("prospect_id", ids).order("is_primary", { ascending: false, nullsFirst: false }),
+    supabase.from("activities").select("entity_id,created_at").eq("entity_type", "prospect").eq("action", "call").in("entity_id", ids).order("created_at", { ascending: false }),
+    supabase.from("outreach_messages").select("prospect_id,sent_at").not("sent_at", "is", null).in("prospect_id", ids).order("sent_at", { ascending: false }),
+  ]) : [{ data: [] }, { data: [] }, { data: [] }];
+  const contactById = new Map<string, { email: string | null; phone: string | null }>();
+  for (const contact of contacts.data ?? []) {
+    if (!contactById.has(contact.prospect_id) && (contact.email || contact.phone)) {
+      contactById.set(contact.prospect_id, { email: contact.email, phone: contact.phone });
+    }
+  }
+  const lastTouch = new Map<string, string>();
+  for (const touch of [
+    ...(calls.data ?? []).map((call) => ({ id: call.entity_id, at: call.created_at })),
+    ...(sends.data ?? []).map((send) => ({ id: send.prospect_id, at: send.sent_at })),
+  ]) {
+    if (touch.id && touch.at && touch.at > (lastTouch.get(touch.id) ?? "")) lastTouch.set(touch.id, touch.at);
+  }
+
   const pages = Math.max(1, Math.ceil((count || 0) / PAGE_SIZE));
   const hasFilters = Object.values(filters).some(Boolean);
   const errorMessage = Array.isArray(searchParams.error) ? searchParams.error[0] : searchParams.error;
@@ -297,7 +317,6 @@ export async function ProspectDirectory({
               <TableRow>
                 <TableHead>Company</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="hidden sm:table-cell">Site</TableHead>
                 <TableHead className="hidden md:table-cell">Niche</TableHead>
                 <TableHead className="hidden sm:table-cell">Score</TableHead>
                 <TableHead className="hidden lg:table-cell">Follow-up</TableHead>
@@ -305,23 +324,29 @@ export async function ProspectDirectory({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(data ?? []).map((row) => (
+              {(data ?? []).map((row) => {
+                const contact = contactById.get(row.id);
+                const phoneHref = contact?.phone?.replace(/[^\d+]/g, "");
+                const touchedAt = lastTouch.get(row.id);
+                return (
                 <TableRow key={row.id}>
-                  <TableCell className="min-w-[9rem] max-w-[14rem]">
+                  <TableCell className="min-w-0 max-w-[15rem] whitespace-normal align-top">
                     <Link href={`/companies/${row.id}`} className="font-medium hover:underline">
                       {row.company}
                     </Link>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:hidden">
-                      <SiteLink website={row.website} className="w-fit text-xs text-primary hover:underline" />
-                      {row.industry ? <span className="text-xs text-muted-foreground">{row.industry}</span> : null}
+                    {row.contact && <p className="mt-0.5 text-xs text-muted-foreground">{row.contact}</p>}
+                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                      {contact?.email && <a className="break-all text-primary hover:underline" href={`mailto:${contact.email}`}>{contact.email}</a>}
+                      {phoneHref && <a className="text-primary hover:underline" href={`tel:${phoneHref}`}>{contact.phone}</a>}
+                      <SiteLink website={row.website} className="max-w-full break-all text-primary hover:underline" />
                     </div>
                   </TableCell>
                   <TableCell className="align-top">
                     <ProspectStageSelect id={row.id} stage={row.stage} compact />
-                  </TableCell>
-                  <TableCell className="hidden align-top sm:table-cell">
-                    <SiteLink website={row.website} className="text-sm text-primary hover:underline" />
-                    {!row.website ? <span className="text-sm text-muted-foreground">—</span> : null}
+                    <div className="mt-1 space-y-1 text-xs text-muted-foreground">
+                      {touchedAt ? <p>Last call or send: {formatWhen(touchedAt)}</p> : null}
+                      <Link href={`/companies/${row.id}#log-contact`} className="text-primary hover:underline">Log contact or note</Link>
+                    </div>
                   </TableCell>
                   <TableCell className="hidden align-top md:table-cell">{row.industry || "—"}</TableCell>
                   <TableCell className="hidden align-top sm:table-cell">
@@ -336,7 +361,8 @@ export async function ProspectDirectory({
                     <TableCell className="hidden align-top xl:table-cell">{row.deal_owner || "—"}</TableCell>
                   ) : null}
                 </TableRow>
-              ))}
+                );
+              })}
             </TableBody>
           </Table>
         </div>
