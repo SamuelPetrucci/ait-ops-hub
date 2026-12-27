@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { AgentCalls } from "@/components/agent-calls";
 import { Button } from "@/components/ui/button";
 import { requireOwner } from "@/lib/auth";
 import { formatWhen } from "@/lib/format";
@@ -33,18 +34,19 @@ export default async function ReceptionistPage({
     supabase.from("voice_calls").select("*").order("created_at", { ascending: false }).limit(30),
   ]);
   const current = (settings.data ?? {}) as Record<string, string>;
-  const connected = Boolean(process.env.VOICE_WEBHOOK_SECRET) && Boolean(calls.data?.length);
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
       <header>
         <h1 className="font-display text-3xl font-semibold tracking-tight">Voice receptionist</h1>
         <p className="mt-1 text-sm text-ink-soft">
-          {connected ? "Calls from your voice provider appear here." : "Set it up here. It starts taking calls once a voice provider and phone number are connected."}
+          Calls to Riley at (860) 339-8543. Riley&apos;s greeting and rules are edited in Vapi; the setup form below is not connected to it yet.
         </p>
       </header>
       {error ? <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p> : null}
       {saved ? <p role="status" className="rounded-lg bg-signal/10 px-3 py-2 text-sm">Saved.</p> : null}
+
+      <AgentCalls />
 
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <form action={save} className="grid gap-3 rounded-2xl bg-card p-5 ring-1 ring-foreground/10">
@@ -59,7 +61,7 @@ export default async function ReceptionistPage({
         </form>
 
         <section className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10">
-          <h2 className="mb-3 text-lg font-medium">Recent calls</h2>
+          <h2 className="mb-3 text-lg font-medium">Webhook call log</h2>
           <ul className="flex flex-col divide-y divide-ink/10">
             {(calls.data ?? []).map((call) => (
               <li key={call.id} className="py-3 text-sm">
