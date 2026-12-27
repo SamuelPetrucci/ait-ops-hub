@@ -11,9 +11,16 @@ export type AgentCall = {
   outcome: "Booked" | "Team notified" | "In progress" | "No booking";
   minutes: number | null;
   transcript: string;
+  details: { name?: string; business?: string; phone?: string; email?: string; need?: string };
 };
 
-type Message = { role?: string; message?: string; name?: string; result?: string };
+type Message = {
+  role?: string;
+  message?: string;
+  name?: string;
+  result?: string;
+  toolCalls?: { function?: { name?: string; arguments?: string } }[];
+};
 type VapiCall = {
   id: string;
   createdAt: string;
@@ -24,6 +31,30 @@ type VapiCall = {
   customer?: { number?: string };
   artifact?: { messages?: Message[] };
 };
+
+/** What Riley collected, read from what it sent to the booking or alert action. */
+function capturedDetails(messages: Message[]): AgentCall["details"] {
+  let details: AgentCall["details"] = {};
+  for (const tool of messages.flatMap((m) => m.toolCalls ?? [])) {
+    let args: Record<string, unknown>;
+    try {
+      args = JSON.parse(tool.function?.arguments || "{}");
+    } catch {
+      continue;
+    }
+    const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : undefined);
+    if (tool.function?.name === "notify_team" && text(args.name)) {
+      details = { name: text(args.name), business: text(args.business), phone: text(args.phone), email: text(args.email), need: text(args.reason) };
+    }
+    if (tool.function?.name === "google_calendar_tool") {
+      // Summary is "Discovery Call: name, business, callback number, need".
+      const [name, business, phone, ...need] = (text(args.summary) ?? "").replace(/^Discovery Call:\s*/i, "").split(",").map((part) => part.trim());
+      const email = Array.isArray(args.attendees) ? text(args.attendees[0]) : undefined;
+      details = { name: name || undefined, business, phone, email, need: need.join(", ") || undefined };
+    }
+  }
+  return details;
+}
 
 function toCall(call: VapiCall): AgentCall {
   const messages = call.artifact?.messages ?? [];
@@ -47,6 +78,7 @@ function toCall(call: VapiCall): AgentCall {
       .filter((m) => (m.role === "user" || m.role === "bot") && m.message)
       .map((m) => `${m.role === "bot" ? "Riley" : "Caller"}: ${m.message}`)
       .join("\n"),
+    details: capturedDetails(messages),
   };
 }
 
@@ -54,7 +86,7 @@ function toCall(call: VapiCall): AgentCall {
 export async function listAgentCalls(): Promise<AgentCall[] | null> {
   const key = process.env.VAPI_API_KEY;
   if (!key) return null;
-  const response = await fetch(`https://api.vapi.ai/call?assistantId=${ASSISTANT_ID}&limit=30`, {
+  const response = await fetch(`https://api.vapi.ai/call?assistantId=${ASSISTANT_ID}&limit=100`, {
     headers: { Authorization: `Bearer ${key}` },
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),

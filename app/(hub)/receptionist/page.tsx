@@ -1,84 +1,83 @@
-import { redirect } from "next/navigation";
-import { AgentCalls } from "@/components/agent-calls";
-import { Button } from "@/components/ui/button";
+import { Stat } from "@/components/stat";
 import { requireOwner } from "@/lib/auth";
 import { formatWhen } from "@/lib/format";
+import { listAgentCalls, type AgentCall } from "@/lib/vapi";
 
 export const metadata = { title: "Voice receptionist" };
 
-const FIELDS = [
-  { name: "business_name", label: "Business name", rows: 1 },
-  { name: "greeting", label: "Greeting callers hear", rows: 2 },
-  { name: "hours", label: "Business hours", rows: 2 },
-  { name: "forward_to", label: "Forward urgent calls to (phone)", rows: 1 },
-  { name: "questions", label: "Questions to ask every caller, one per line", rows: 4 },
-] as const;
+export default async function ReceptionistPage() {
+  await requireOwner();
+  let calls: AgentCall[] | null = null;
+  let failed = false;
+  try {
+    calls = await listAgentCalls();
+  } catch {
+    failed = true;
+  }
 
-async function save(formData: FormData) {
-  "use server";
-  const { supabase } = await requireOwner();
-  const values = Object.fromEntries(FIELDS.map((f) => [f.name, String(formData.get(f.name) || "").trim().slice(0, 2000)]));
-  const { error } = await supabase.from("voice_settings").upsert({ id: 1, ...values, updated_at: new Date().toISOString() });
-  redirect(error ? `/receptionist?error=${encodeURIComponent(error.message)}` : "/receptionist?saved=1");
-}
-
-export default async function ReceptionistPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string; saved?: string }>;
-}) {
-  const { error, saved } = await searchParams;
-  const { supabase } = await requireOwner();
-  const [settings, calls] = await Promise.all([
-    supabase.from("voice_settings").select("*").eq("id", 1).maybeSingle(),
-    supabase.from("voice_calls").select("*").order("created_at", { ascending: false }).limit(30),
-  ]);
-  const current = (settings.data ?? {}) as Record<string, string>;
+  const real = (calls ?? []).filter((c) => c.source !== "Test");
+  const booked = real.filter((c) => c.outcome === "Booked").length;
+  const notified = real.filter((c) => c.outcome === "Team notified").length;
+  const timed = real.filter((c) => c.minutes);
+  const average = timed.length ? timed.reduce((sum, c) => sum + (c.minutes ?? 0), 0) / timed.length : 0;
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
       <header>
         <h1 className="font-display text-3xl font-semibold tracking-tight">Voice receptionist</h1>
         <p className="mt-1 text-sm text-ink-soft">
-          Calls to Riley at (860) 339-8543. Riley&apos;s greeting and rules are edited in Vapi; the setup form below is not connected to it yet.
+          Calls to Riley at (860) 339-8543 and from the website. Change what Riley says and does in{" "}
+          <a href="https://dashboard.vapi.ai/assistants" target="_blank" rel="noopener noreferrer" className="underline">Vapi</a>.
         </p>
       </header>
-      {error ? <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p> : null}
-      {saved ? <p role="status" className="rounded-lg bg-signal/10 px-3 py-2 text-sm">Saved.</p> : null}
 
-      <AgentCalls />
+      {failed ? <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">Could not load calls from Vapi. Check VAPI_API_KEY and try again.</p> : null}
+      {!failed && calls === null ? (
+        <p className="rounded-2xl bg-card p-5 text-sm ring-1 ring-foreground/10">
+          To see calls here, add VAPI_API_KEY (your Vapi private key) to this project&apos;s environment variables, then redeploy.
+        </p>
+      ) : null}
 
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        <form action={save} className="grid gap-3 rounded-2xl bg-card p-5 ring-1 ring-foreground/10">
-          <h2 className="text-lg font-medium">Setup</h2>
-          {FIELDS.map((f) => (
-            <label key={f.name} className="text-sm">
-              {f.label}
-              <textarea name={f.name} rows={f.rows} defaultValue={current[f.name] || ""} className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm" />
-            </label>
-          ))}
-          <Button type="submit" className="w-fit">Save setup</Button>
-        </form>
+      {calls ? (
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Stat label="Calls" value={String(real.length)} hint="Phone and website" />
+            <Stat label="Booked" value={String(booked)} hint={real.length ? `${Math.round((booked / real.length) * 100)}% of calls` : undefined} />
+            <Stat label="Sent to team" value={String(notified)} hint="Need a follow-up" />
+            <Stat label="Average length" value={average ? `${average.toFixed(1)} min` : "—"} />
+          </div>
+          <p className="-mt-2 text-xs text-muted-foreground">From the last {calls.length} calls. Simulated tests are listed but not counted.</p>
 
-        <section className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10">
-          <h2 className="mb-3 text-lg font-medium">Webhook call log</h2>
-          <ul className="flex flex-col divide-y divide-ink/10">
-            {(calls.data ?? []).map((call) => (
-              <li key={call.id} className="py-3 text-sm">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="font-medium">{call.caller_name || call.caller_phone || "Unknown caller"}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{formatWhen(call.created_at)}</span>
-                </div>
-                <p className="mt-0.5 text-ink-soft">{call.summary}</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {[call.outcome, call.caller_phone, call.duration_seconds ? `${Math.ceil(call.duration_seconds / 60)} min` : null].filter(Boolean).join(" · ")}
-                </p>
-              </li>
-            ))}
-            {!calls.data?.length ? <li className="text-sm text-muted-foreground">No calls yet.</li> : null}
-          </ul>
-        </section>
-      </div>
+          <section className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10">
+            <h2 className="text-lg font-medium">Recent calls</h2>
+            {!calls.length ? <p className="mt-2 text-sm text-muted-foreground">No calls yet.</p> : null}
+            <ul className="mt-2 flex flex-col divide-y divide-ink/10">
+              {calls.map((call) => (
+                <li key={call.id} className="py-3 text-sm">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="font-medium">{call.details.name || call.caller || (call.source === "Test" ? "Simulated caller" : "Unknown caller")}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{formatWhen(call.createdAt)}</span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {[call.source, call.outcome, call.minutes ? `${call.minutes} min` : null].filter(Boolean).join(" · ")}
+                  </p>
+                  {[call.details.business, call.details.phone || (call.details.name ? call.caller : null), call.details.email, call.details.need].some(Boolean) ? (
+                    <p className="mt-1 text-ink-soft">
+                      {[call.details.business, call.details.phone || (call.details.name ? call.caller : null), call.details.email, call.details.need].filter(Boolean).join(" · ")}
+                    </p>
+                  ) : null}
+                  {call.transcript ? (
+                    <details className="mt-1">
+                      <summary className="cursor-pointer text-xs">Transcript</summary>
+                      <p className="mt-1 whitespace-pre-line text-ink-soft">{call.transcript}</p>
+                    </details>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      ) : null}
     </div>
   );
 }
