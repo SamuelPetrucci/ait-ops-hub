@@ -66,7 +66,7 @@ export default async function ContentDetailPage({ params }: { params: Promise<{ 
           <VideoPlayer src={videoUrl} poster={posterUrl} autoPlay className="aspect-video w-full bg-black" />
           <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-white/10 px-4 py-3 text-sm">
             {videoUrl ? (
-              <a href={videoUrl} target="_blank" rel="noreferrer" className="text-amber-200 hover:underline">
+              <a href={videoUrl} target="_blank" rel="noreferrer" className="text-amber-800 hover:underline">
                 Open video file
               </a>
             ) : null}

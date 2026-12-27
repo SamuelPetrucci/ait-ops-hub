@@ -59,7 +59,7 @@ export function ContentPiece({
             {hook || "Open to read the script."}
           </p>
           {scheduledAt ? (
-            <p className="mt-1 text-[10px] text-sky-300/90">
+            <p className="mt-1 text-[10px] text-sky-800">
               {formatWhen(scheduledAt)}
             </p>
           ) : null}
@@ -92,7 +92,7 @@ export function ContentPiece({
                 {title}
               </Link>
               {scheduledAt ? (
-                <p className="mt-0.5 text-xs text-sky-300/90">
+                <p className="mt-0.5 text-xs text-sky-800">
                   Scheduled: {formatWhen(scheduledAt)}
                 </p>
               ) : null}

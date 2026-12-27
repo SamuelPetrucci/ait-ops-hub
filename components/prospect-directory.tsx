@@ -160,8 +160,8 @@ export async function ProspectDirectory({
         />
       </div>
 
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Pipeline stages">
-        {pipelineStages.map((stage) => (
+      <div className="flex flex-wrap gap-2" aria-label="Pipeline stages">
+        {pipelineStages.filter((stage) => stageCounts.get(stage) || filters.stage === stage).map((stage) => (
           <QuickChip
             key={stage}
             href={chipHref({ stage, stageGroup: "", followUp: "", score: "" })}
@@ -211,7 +211,7 @@ export async function ProspectDirectory({
         </div>
       ) : null}
 
-      <form method="get" action={base} className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+      <form method="get" action={base} className="grid grid-cols-2 items-center gap-2 rounded-2xl bg-card p-3 ring-1 ring-foreground/10 sm:grid-cols-3 xl:grid-cols-7">
         {scope !== "leads" ? <input type="hidden" name="scope" value={scope} /> : null}
         <Input
           name="q"
@@ -291,15 +291,18 @@ export async function ProspectDirectory({
         </Button>
       </form>
 
-      <form action={saveView} className="flex flex-wrap items-center gap-2">
+      <details className="text-sm">
+        <summary className="w-fit cursor-pointer text-muted-foreground hover:text-foreground">Save this view</summary>
+      <form action={saveView} className="mt-2 flex flex-wrap items-center gap-2">
         <input type="hidden" name="resource" value="prospects" />
         <input type="hidden" name="filters" value={JSON.stringify(filters)} />
         <input type="hidden" name="return_to" value={crmHref({ scope })} />
-        <Input name="name" placeholder="Save this view" className="max-w-xs" aria-label="View name" />
+        <Input name="name" placeholder="View name" className="max-w-xs" aria-label="View name" />
         <Button type="submit" variant="outline">
           Save view
         </Button>
       </form>
+      </details>
 
       {(data ?? []).length === 0 ? (
         <p className="rounded-xl bg-card px-4 py-8 text-center text-sm text-muted-foreground ring-1 ring-foreground/10">
@@ -308,7 +311,7 @@ export async function ProspectDirectory({
             : "No records match these filters."}
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-xl ring-1 ring-foreground/10">
+        <div className="overflow-x-auto rounded-2xl bg-card ring-1 ring-foreground/10">
           <Table>
             <TableHeader>
               <TableRow>

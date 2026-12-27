@@ -142,7 +142,7 @@ function ApprovalCard({
               </Link>
             </h2>
             {scheduledAt ? (
-              <p className="mt-1 text-xs text-sky-300/90">
+              <p className="mt-1 text-xs text-sky-800">
                 Scheduled: {formatWhen(scheduledAt)}
               </p>
             ) : null}

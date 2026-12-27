@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { getNextFreeSlot } from "@/app/actions/mutations";
 import { BufferRefresh } from "@/components/buffer-refresh";
 import { ContentPiece } from "@/components/content-piece";
@@ -9,10 +8,11 @@ import { requireOwner } from "@/lib/auth";
 import { readBufferTotals } from "@/lib/buffer";
 import { byContentRecency, liveLinks, resolveVideoUrl, scriptParts } from "@/lib/content";
 import { addDays, formatWhen, nyToday } from "@/lib/format";
+import { stageLabel } from "@/lib/crm";
 import { LEAD_STAGES } from "@/lib/prospects";
 import { orderTopTrends } from "@/lib/trends";
 
-export const metadata = { title: "Overview" };
+export const metadata = { title: "Today" };
 
 const IN_MOTION = ["scripting", "rendering", "in_review", "changes_requested", "approved"];
 
@@ -22,7 +22,7 @@ export default async function OverviewPage() {
 
   const upcomingUntil = `${addDays(today, 14)}T23:59:59Z`;
 
-  const [followUps, leadCount, clientCount, moving, posted, upcoming, inReview, buffer, liveTrends] = await Promise.all([
+  const [followUps, leadCount, clientCount, moving, posted, upcoming, inReview, buffer, liveTrends, dueCount, stageRows] = await Promise.all([
     supabase
       .from("prospects")
       .select("id, company, website, next_follow_up_due, stage, industry")
@@ -67,6 +67,13 @@ export default async function OverviewPage() {
       .neq("status", "expired")
       .order("detected_at", { ascending: false })
       .limit(5),
+    supabase
+      .from("prospects")
+      .select("id", { count: "exact", head: true })
+      .in("stage", [...LEAD_STAGES])
+      .not("next_follow_up_due", "is", null)
+      .lte("next_follow_up_due", today),
+    supabase.from("prospects").select("stage").in("stage", [...LEAD_STAGES]),
   ]);
 
   for (const result of [followUps, moving, posted, upcoming, liveTrends]) {
@@ -77,6 +84,12 @@ export default async function OverviewPage() {
   const rawMovingRows = [...(moving.data ?? [])].sort(byContentRecency).slice(0, 5);
   const rawPostedRows = [...(posted.data ?? [])].sort(byContentRecency).slice(0, 6);
   const upcomingRows = upcoming.data ?? [];
+  const approvedCount = (moving.data ?? []).filter((row) => row.status === "approved" && !row.scheduled_at).length;
+  const byStage = LEAD_STAGES.map((stage) => ({
+    stage,
+    count: (stageRows.data ?? []).filter((row) => row.stage === stage).length,
+  })).filter((row) => row.count > 0);
+  const stageMax = Math.max(1, ...byStage.map((row) => row.count));
 
   const [movingRows, postedRows, suggestedTime] = await Promise.all([
     Promise.all(
@@ -102,43 +115,46 @@ export default async function OverviewPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
-      <header className="panel relative overflow-hidden rounded-3xl px-5 py-6 ring-1 ring-ink/10 md:px-7 md:py-8">
-        <div className="mesh" aria-hidden>
-          <span />
-          <span />
-        </div>
-        <div className="relative">
-          <p className="text-[11px] tracking-[0.18em] text-signal uppercase">AI Transformation</p>
-          <h1 className="mt-2 max-w-2xl font-display text-3xl font-semibold tracking-tight text-ink md:text-4xl">
-            What needs you today
-          </h1>
-          <p className="mt-2 max-w-xl text-sm text-ink-soft md:text-base">
-            Approve clips, schedule with captions, and keep the pipeline moving.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <Pill href="/approvals">{inReview.count || 0} in review</Pill>
-            <Pill href="/crm?followUp=due">{dueRows.length} follow-ups</Pill>
-            <Pill href="/content?status=approved">Ready to schedule</Pill>
-            <Pill href="/content">Content desk</Pill>
-            <Pill href="/pricing#price-map">Pricing &amp; break-even</Pill>
-          </div>
-        </div>
+      <header>
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-ink">What needs you today</h1>
+        <p className="mt-1 text-sm text-ink-soft">{formatWhen(today)}</p>
       </header>
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Metric href="/crm" label="Leads" value={String(leadCount.count || 0)} hint="Open pipeline" />
-        <Metric href="/crm?followUp=due" label="Due now" value={String(dueRows.length)} hint="Follow-ups" />
-        <Metric href="/crm?scope=clients" label="Clients" value={String(clientCount.count || 0)} hint="Won / paid / delivered" />
-        <Metric
-          href="/content"
-          label="Buffer views"
-          value={compact(buffer.views)}
-          hint={`${buffer.engagementRate}% eng`}
-          hintLink={inReview.count ? { href: "/approvals", text: `${inReview.count} in review` } : undefined}
-        />
+      <section aria-label="Needs you" className="grid gap-3 sm:grid-cols-3">
+        <Action href="/crm?followUp=due" count={dueCount.count || 0} title="Follow-ups due" cta="Work the list" />
+        <Action href="/approvals" count={inReview.count || 0} title="Clips to review" cta="Review now" />
+        <Action href="/content?status=approved" count={approvedCount} title="Ready to schedule" cta="Schedule" />
       </section>
 
-      <TopTrends trends={orderTopTrends(liveTrends.data ?? [])} />
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <Metric href="/crm" label="Open leads" value={String(leadCount.count || 0)} />
+        <Metric href="/crm?scope=clients" label="Clients" value={String(clientCount.count || 0)} />
+        <Metric href="/content" label="Buffer views" value={compact(buffer.views)} hint={`${buffer.engagementRate}% engagement`} />
+      </section>
+
+      {byStage.length > 0 ? (
+        <section className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10">
+          <div className="mb-4 flex items-baseline justify-between">
+            <h2 className="text-lg font-medium">Pipeline by stage</h2>
+            <Link href="/crm" className="text-xs text-signal hover:underline">
+              Open CRM
+            </Link>
+          </div>
+          <ul className="flex flex-col gap-2">
+            {byStage.map((row) => (
+              <li key={row.stage}>
+                <Link href={`/crm?stage=${row.stage}`} className="flex items-center gap-3 text-sm">
+                  <span className="w-44 shrink-0 text-ink-soft">{stageLabel(row.stage)}</span>
+                  <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-ink/5">
+                    <span className="block h-full rounded-full bg-signal" style={{ width: `${(row.count / stageMax) * 100}%` }} />
+                  </span>
+                  <span className="w-8 text-right font-medium tabular-nums">{row.count}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <div className="grid items-start gap-6 xl:grid-cols-[0.9fr_1.1fr]">
         <section className="rounded-3xl bg-card/50 p-5 ring-1 ring-foreground/10">
@@ -170,7 +186,7 @@ export default async function OverviewPage() {
                         <span>{row.industry || "Lead"}</span>
                       </span>
                     </span>
-                    <span className="shrink-0 text-xs text-amber-300/90">{formatWhen(row.next_follow_up_due)}</span>
+                    <span className="shrink-0 text-xs text-amber-700">{formatWhen(row.next_follow_up_due)}</span>
                   </Link>
                 </li>
               ))}
@@ -226,7 +242,7 @@ export default async function OverviewPage() {
                           <span className="ml-2 text-xs text-muted-foreground">{row.content_id}</span>
                         ) : null}
                       </span>
-                      <span className="shrink-0 text-xs text-sky-200/90">{formatWhen(row.scheduled_at)}</span>
+                      <span className="shrink-0 text-xs text-sky-800">{formatWhen(row.scheduled_at)}</span>
                     </Link>
                   </li>
                 ))}
@@ -311,6 +327,8 @@ export default async function OverviewPage() {
           </div>
         </section>
       </div>
+
+      <TopTrends trends={orderTopTrends(liveTrends.data ?? [])} />
     </div>
   );
 }
@@ -365,13 +383,16 @@ function MiniStat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Pill({ href, children }: { href: string; children: ReactNode }) {
+function Action({ href, count, title, cta }: { href: string; count: number; title: string; cta: string }) {
+  const busy = count > 0;
   return (
     <Link
       href={href}
-      className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-paper transition hover:bg-ink/90"
+      className={`rounded-2xl p-5 ring-1 transition hover:-translate-y-0.5 ${busy ? "bg-ink text-paper ring-ink" : "bg-card ring-foreground/10"}`}
     >
-      {children}
+      <p className="font-display text-4xl font-semibold tabular-nums">{count}</p>
+      <p className="mt-1 text-sm font-medium">{title}</p>
+      <p className={`mt-3 text-xs ${busy ? "text-signal-bright" : "text-ink-soft"}`}>{busy ? `${cta} →` : "All clear"}</p>
     </Link>
   );
 }

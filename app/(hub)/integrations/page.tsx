@@ -104,12 +104,12 @@ function StatusBadge({ status }: { status: IntegrationStatus }) {
           : "Missing";
   const className =
     status === "connected"
-      ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-100"
+      ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-800"
       : status === "configured"
-        ? "border-sky-400/40 bg-sky-400/10 text-sky-100"
+        ? "border-sky-400/40 bg-sky-400/10 text-sky-800"
         : status === "degraded"
-          ? "border-amber-400/40 bg-amber-400/10 text-amber-100"
-          : "border-rose-400/40 bg-rose-400/10 text-rose-100";
+          ? "border-amber-400/40 bg-amber-400/10 text-amber-800"
+          : "border-rose-400/40 bg-rose-400/10 text-rose-800";
   return (
     <Badge variant="outline" className={className}>
       {label}

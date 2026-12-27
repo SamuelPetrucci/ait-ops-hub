@@ -376,16 +376,6 @@ export function ProspectMapView({
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <AreaDiscovery
-        pin={discoveryPin}
-        onPinChange={setDiscoveryPin}
-        dropPinMode={dropPinMode}
-        onDropPinModeChange={setDropPinMode}
-        radiusMiles={discoveryRadiusMiles}
-        onRadiusChange={setDiscoveryRadiusMiles}
-        results={discoveredBusinesses}
-        onResultsChange={setDiscoveredBusinesses}
-      />
 
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -989,6 +979,17 @@ export function ProspectMapView({
           </Table>
         </CardContent>
       </Card>
+
+      <AreaDiscovery
+        pin={discoveryPin}
+        onPinChange={setDiscoveryPin}
+        dropPinMode={dropPinMode}
+        onDropPinModeChange={setDropPinMode}
+        radiusMiles={discoveryRadiusMiles}
+        onRadiusChange={setDiscoveryRadiusMiles}
+        results={discoveredBusinesses}
+        onResultsChange={setDiscoveredBusinesses}
+      />
     </div>
   );
 }
