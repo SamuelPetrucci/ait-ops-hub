@@ -30,6 +30,7 @@ const NAV_GROUPS = [
       { href: "/crm?view=map", label: "Sales map" },
       { href: "/sales-desk", label: "Sales desk" },
       { href: "/sms", label: "SMS inbox" },
+      { href: "/receptionist", label: "Voice receptionist" },
       { href: "/pricing", label: "Pricing" },
     ],
   },
@@ -38,6 +39,8 @@ const NAV_GROUPS = [
     items: [
       { href: "/content", label: "Content desk" },
       { href: "/approvals", label: "Approvals" },
+      { href: "/publishing", label: "Publishing" },
+      { href: "/analytics", label: "Analytics" },
       { href: "/content/library", label: "Library" },
       { href: "/content/trends", label: "Trends" },
       { href: "/content/references", label: "References" },

@@ -7,6 +7,8 @@ export function proxy(request: NextRequest) {
     path === "/login" ||
     path.startsWith("/login/") ||
     path.startsWith("/api/linq/");
+  // Machine callers: each route checks its own bearer secret.
+  if (path.startsWith("/api/cron/") || path.startsWith("/api/voice/")) return NextResponse.next();
   const signedIn = sessionValid(request.cookies.get(SESSION_COOKIE)?.value);
 
   if (!signedIn && !isPublic) {
